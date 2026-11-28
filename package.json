@@ -1,6 +1,6 @@
 {
   "name": "invictus-beauty",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,7 @@
     "backup": "node scripts/backup.mjs",
     "recover:admin": "node scripts/recover-admin.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check app.js && node --check commerce-ui.js && node --check commerce.mjs && node --check commerce-schema.mjs && node --check domain.mjs && node --check clients.mjs && node --check server.mjs && node --check database.mjs && node --check auth.mjs && node --check validation.mjs && node --check whatsapp.mjs && node --check whatsapp-fields.mjs && node --check recovery.mjs && node --check scripts/recover-admin.mjs"
+    "check": "node --check app.js && node --check reports.mjs && node --check reports-ui.js && node --check report-csv.mjs && node --check commerce-ui.js && node --check commerce.mjs && node --check commerce-schema.mjs && node --check domain.mjs && node --check clients.mjs && node --check server.mjs && node --check database.mjs && node --check auth.mjs && node --check validation.mjs && node --check whatsapp.mjs && node --check whatsapp-fields.mjs && node --check recovery.mjs && node --check scripts/recover-admin.mjs"
   },
   "engines": { "node": ">=22.16.0" }
 }

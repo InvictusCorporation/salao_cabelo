@@ -1,8 +1,10 @@
-# Invictus Beauty — v0.6.0
+# Invictus Beauty — v0.7.0
 
 Aplicativo web para barbearias e salões da Invictus Systems, com autenticação de administrador, profissional e cliente, API e banco SQLite persistente no servidor.
 
 Interface escura e dourada com produtos e estoque, vendas e recebimentos, abertura/fechamento de caixa e comissões por profissional. Guia de operação, integridade e limites: [docs/COMERCIO.md](docs/COMERCIO.md).
+
+**Relatórios** reúne faturamento, vendas de produtos e comissões por período, com gráficos, filtros rápidos e exportação CSV. Regras de cálculo e uso: [docs/RELATORIOS.md](docs/RELATORIOS.md).
 
 ## Acesso na VPS
 
@@ -37,7 +39,7 @@ Não existem senhas padrão nem contas demonstrativas no banco principal. Cada p
 
 | Perfil | Acesso |
 | --- | --- |
-| Administrador | Agenda completa, cadastros, produtos e estoque, caixa, vendas e recebimentos, comissões, configurações, fila e acessos. |
+| Administrador | Agenda completa, cadastros, produtos e estoque, caixa, vendas e recebimentos, comissões, relatórios por período, configurações, fila e acessos. |
 | Profissional | Apenas sua agenda e clientes vinculados aos seus atendimentos. Pode informar ausência ou retorno; não altera reservas ou configurações. |
 | Cliente | Apenas seus próprios atendimentos. Pode agendar, remarcar, cancelar, confirmar presença e registrar atraso. Não recebe dados de reservas alheias. |
 
@@ -116,6 +118,8 @@ O conector WhatsApp foi implementado com fila, lembretes, aniversários, status 
 - `commerce-schema.mjs`: migração aditiva de produtos, estoque, caixa, vendas e comissões.
 - `commerce.mjs`: regras financeiras em centavos, transações e deduplicação de operações.
 - `commerce-ui.js` e `commerce.css`: telas dos módulos no tema escuro e dourado.
+- `reports.mjs`: relatórios financeiros por período, em transação de leitura.
+- `reports-ui.js`, `reports.css` e `report-csv.mjs`: filtros, gráficos, tabelas e exportação CSV.
 - `auth.mjs`: derivação de senhas, sessões e limite de tentativas.
 - `validation.mjs`: validação de configurações recebidas.
 - `whatsapp.mjs` e `whatsapp-fields.mjs`: conector, fila, webhook e autorizações.

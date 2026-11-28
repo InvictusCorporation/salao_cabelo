@@ -1,5 +1,13 @@
 # VPS — publicação em 11 de novembro de 2026
 
+## Relatórios por período — 28 de novembro de 2026 — v0.7.0
+
+Publicado no mesmo endereço e serviços do salão. Os 93 testes passaram no runtime Node.js exclusivo da VPS, incluindo 13 novos testes de relatórios. A consulta também foi validada no banco de produção por conexão SQLite somente leitura, sem gravar dados. Não há migração: esquema permanece v4.
+
+Backup consistente executado pelo serviço próprio e código anterior salvo em `/var/backups/invictus-beauty/code-before-reports-20261128.tar.gz`. Pacote conferido por SHA-256. O hash agregado de todas as tabelas da aplicação permaneceu igual antes/depois da ativação. Somente aplicação e proxy do salão foram iniciados; ambos foram verificados individualmente. Os PIDs dos demais serviços permaneceram iguais.
+
+Página, JavaScript, CSS e módulo CSV retornaram HTTP 200 pelo HTTPS público; a API de relatórios sem sessão retornou 401. Arquivos servidos conferidos contra a release. Filtros, visual em computador/celular e download CSV foram validados em banco local separado, sem transferência de dados de teste. Regras em [RELATORIOS.md](RELATORIOS.md).
+
 ## Produtos, caixa e comissões — 28 de novembro de 2026 — v0.6.0
 
 Módulos publicados no mesmo endereço, com API administrativa e SQLite v4 aditivo. Os 80 testes passaram no Node.js exclusivo da VPS antes da ativação. Também foi criada uma cópia SQLite consistente do banco de produção no diretório privado da release; a migração dessa cópia preservou o hash agregado de estabelecimentos, clientes, profissionais, serviços, contas, sessões, reservas e fila, sem criar registros financeiros demonstrativos.

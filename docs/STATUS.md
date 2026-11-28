@@ -1,4 +1,12 @@
-# Situação — 28 de novembro de 2026 — v0.6
+# Situação — 28 de novembro de 2026 — v0.7
+
+## Relatórios por período — v0.7.0
+
+Módulo administrativo com intervalo inclusivo, atalhos de período, faturamento bruto/estornos/líquido, ticket médio, gráfico diário ou mensal e composição por forma de pagamento. Produtos mostram quantidades e receitas, incluindo devoluções. Comissões mostram geração, anulação, pagamentos e saldo reconstruído na data final. CSV exporta os dados do período aplicado, com proteção contra fórmulas e formato brasileiro. Guia em RELATORIOS.md.
+
+Consultas usam todo o histórico do intervalo, sem o limite das listas recentes. Estornos seguem sua própria data sem apagar receitas de períodos anteriores. Comissões pagas ou anuladas depois não alteram o saldo histórico anterior. Acesso e isolamento são verificados na API; consultas não escrevem dados. Esquema SQLite permanece v4.
+
+93 testes aprovados (13 novos). Verificação visual em computador e celular de 390 px, filtros mensal/anual, intervalo sem movimento, datas inválidas e download CSV conferidos em banco local separado. Nenhum dado de teste é enviado à produção.
 
 ## Produtos, caixa e comissões — v0.6.0
 
@@ -66,7 +74,7 @@ Aplicativo publicado em https://76.13.113.108:8445/ com HTTPS válido, serviços
 
 ## Validação
 
-80 testes passaram. Os testes cobrem domínio, autenticação, permissões, isolamento, segurança das requisições, transações, concorrência por vaga e estoque, remarcação, logout, expiração, migração, persistência e módulos financeiros. As validações de navegador utilizam contas fictícias em banco temporário, incluindo reserva, produto, venda, recebimento, comissão e fechamento. Nenhum registro de teste é publicado em produção.
+93 testes passaram. Os testes cobrem domínio, autenticação, permissões, isolamento, segurança das requisições, transações, concorrência por vaga e estoque, remarcação, logout, expiração, migração, persistência e módulos financeiros. As validações de navegador utilizam contas fictícias em banco temporário, incluindo reserva, produto, venda, recebimento, comissão e fechamento. Nenhum registro de teste é publicado em produção.
 
 Na entrega v0.2, o banco principal foi inicializado sem usuários para o primeiro acesso do proprietário. A atualização v0.3 preserva contas, sessões e cadastros existentes. As contas de teste não estão no banco principal.
 

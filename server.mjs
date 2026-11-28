@@ -13,9 +13,10 @@ import {whatsappFields} from './whatsapp-fields.mjs';
 import {createWhatsApp,appointmentFingerprint} from './whatsapp.mjs';
 import {inspectRecovery,completeAdminRecovery} from './recovery.mjs';
 import {commerceCommand,readCommerce,assertUnsettled} from './commerce.mjs';
+import {readReports} from './reports.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.jpg':'image/jpeg'};
-const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/commerce-ui.js','/commerce.css','/assets/barbershop-hero.jpg']);
+const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/commerce-ui.js','/commerce.css','/reports-ui.js','/report-csv.mjs','/reports.css','/assets/barbershop-hero.jpg']);
 const own=(u,a)=>u.role==='admin'||(u.role==='professional'?a.professionalId===u.professional_id:a.clientId===u.client_id);
 export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secureCookies=false,whatsapp:waOptions={},startWorkers=false,publicOrigin=process.env.PUBLIC_ORIGIN||''}={}){
  const db=openDatabase(dbPath);
@@ -99,6 +100,7 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
   }
   if(user.must_change)fail('Altere sua senha temporária antes de continuar.',403);
   if(route==='/api/state'&&method==='GET'){send(res,200,scopedState(user));return;}
+  if(route==='/api/reports'&&method==='GET'){admin(user);send(res,200,readReports(db,user,url.searchParams.get('from'),url.searchParams.get('to')));return;}
   if(route==='/api/commerce'&&method==='GET'){admin(user);send(res,200,readCommerce(db,user));return;}
   if(route==='/api/commerce/pending'&&method==='GET'){
    admin(user);const professionalId=text(url.searchParams.get('professionalId'),'profissional',80);

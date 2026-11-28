@@ -1,4 +1,12 @@
-# Situação — 9 de novembro de 2026 — v0.4
+# Situação — 28 de novembro de 2026 — v0.5
+
+## Nova interface — v0.5.0
+
+Interface inspirada na referência enviada pelo proprietário: carvão, dourado, navegação superior e lateral, fotografia de barbearia e cartões do painel. A marca Invictus Beauty foi preservada. O administrador entra pela Visão geral; profissional e cliente mantêm seus acessos próprios.
+
+O painel calcula os agendamentos e confirmações do dia, receita prevista por dia e nos últimos sete dias, participação dos serviços por quantidade de reservas, profissionais ativos e clientes. Cancelamentos são excluídos dos indicadores. Valores são estimativas de agendamentos; não há controle de recebimentos, produtos, vendas, caixa ou comissões. Ações rápidas usam os cadastros e reservas existentes. Histórico, aniversários, WhatsApp, configurações e autenticação recebem o mesmo tema.
+
+Verificações: 60 testes aprovados, checagem de sintaxe, revisão visual em computador e viewport de 390 px e reserva pelo painel gravada em banco de teste separado. Nenhuma alteração de esquema ou dados de produção é necessária. A fotografia foi criada com ImageGen; arquivo e prompt em assets/README.md.
 
 ## Senha administrativa — v0.4.1
 
@@ -70,4 +78,3 @@ Na entrega v0.2, o banco principal foi inicializado sem usuários para o primeir
 | Git | Repositório definido: https://github.com/InvictusCorporation/salao_cabelo. Banco, backups e credenciais excluídos do versionamento. |
 
 O escopo original em ESCOPO.md contém a situação histórica da entrega inicial. Este arquivo registra a situação atual.
-

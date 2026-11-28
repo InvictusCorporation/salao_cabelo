@@ -13,8 +13,8 @@ import {whatsappFields} from './whatsapp-fields.mjs';
 import {createWhatsApp,appointmentFingerprint} from './whatsapp.mjs';
 import {inspectRecovery,completeAdminRecovery} from './recovery.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
-const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8'};
-const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs']);
+const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.jpg':'image/jpeg'};
+const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/assets/barbershop-hero.jpg']);
 const own=(u,a)=>u.role==='admin'||(u.role==='professional'?a.professionalId===u.professional_id:a.clientId===u.client_id);
 export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secureCookies=false,whatsapp:waOptions={},startWorkers=false,publicOrigin=process.env.PUBLIC_ORIGIN||''}={}){
  const db=openDatabase(dbPath);
@@ -206,4 +206,3 @@ if(process.argv[1]&&pathToFileURL(path.resolve(process.argv[1])).href===import.m
  server.listen(Number(process.env.PORT)||4173,'127.0.0.1',()=>console.log('Invictus Beauty: http://127.0.0.1:'+server.address().port));
  for(const signal of ['SIGINT','SIGTERM'])process.on(signal,async()=>{await whatsapp.stop();server.close(()=>{db.close();process.exit(0);});});
 }
-

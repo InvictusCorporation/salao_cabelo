@@ -1,5 +1,13 @@
 # VPS — publicação em 11 de novembro de 2026
 
+## Atualização da interface — 28 de novembro de 2026 — v0.5.0
+
+Nova interface escura e dourada publicada no mesmo endereço e serviço. A aplicação anterior foi conferida por SHA-256 antes da atualização. O pacote transferido foi validado por SHA-256 e os 60 testes passaram no runtime exclusivo da VPS, em bancos temporários.
+
+Backup do banco executado pelo serviço próprio antes da substituição e backup de código em `/var/backups/invictus-beauty/code-before-interface-20261128.tar.gz`. Somente arquivos da aplicação e assets foram substituídos em `/opt/invictus-beauty/app`; o banco de produção não foi copiado nem substituído. Contagens de usuários e agendamentos antes/depois permaneceram iguais. Reiniciado apenas `invictus-beauty.service`; os PIDs dos demais serviços permaneceram iguais. As respostas HTTP do novo tema e da fotografia coincidem com os arquivos publicados. Página e tema retornaram HTTP 200 pelo HTTPS público.
+
+O painel usa exclusivamente dados reais da instalação; dados fictícios da revisão visual ficaram no banco local de teste, excluído do Git e da publicação. Produtos, caixa e comissões da referência visual não foram implementados nesta alteração de interface.
+
 Acesso: https://76.13.113.108:8445/
 
 O aplicativo está disponível por IP com certificado HTTPS válido. A conta local foi preservada por uma cópia consistente do SQLite, transferida por SSH; a senha de acesso ao aplicativo não foi alterada. Nenhuma credencial SSH, banco ou chave privada foi enviada ao Git.

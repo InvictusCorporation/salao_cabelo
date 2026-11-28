@@ -12,9 +12,10 @@ import {slots,saveAppointment} from './domain.mjs';
 import {whatsappFields} from './whatsapp-fields.mjs';
 import {createWhatsApp,appointmentFingerprint} from './whatsapp.mjs';
 import {inspectRecovery,completeAdminRecovery} from './recovery.mjs';
+import {commerceCommand,readCommerce,assertUnsettled} from './commerce.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.jpg':'image/jpeg'};
-const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/assets/barbershop-hero.jpg']);
+const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/commerce-ui.js','/commerce.css','/assets/barbershop-hero.jpg']);
 const own=(u,a)=>u.role==='admin'||(u.role==='professional'?a.professionalId===u.professional_id:a.clientId===u.client_id);
 export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secureCookies=false,whatsapp:waOptions={},startWorkers=false,publicOrigin=process.env.PUBLIC_ORIGIN||''}={}){
  const db=openDatabase(dbPath);
@@ -98,6 +99,21 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
   }
   if(user.must_change)fail('Altere sua senha temporária antes de continuar.',403);
   if(route==='/api/state'&&method==='GET'){send(res,200,scopedState(user));return;}
+  if(route==='/api/commerce'&&method==='GET'){admin(user);send(res,200,readCommerce(db,user));return;}
+  if(route==='/api/commerce/pending'&&method==='GET'){
+   admin(user);const professionalId=text(url.searchParams.get('professionalId'),'profissional',80);
+   const entries=db.prepare("SELECT id,amount_cents FROM commissions WHERE business_id=? AND professional_id=? AND status='pending' ORDER BY rowid LIMIT 500").all(user.business_id,professionalId);
+   const count=db.prepare("SELECT count(*) AS n FROM commissions WHERE business_id=? AND professional_id=? AND status='pending'").get(user.business_id,professionalId).n;
+   send(res,200,{entries,count});return;
+  }
+  if(route==='/api/commerce/register'&&method==='GET'){
+   admin(user);const register=db.prepare('SELECT * FROM cash_sessions WHERE id=? AND business_id=?').get(text(url.searchParams.get('id'),'caixa',80),user.business_id);
+   if(!register)fail('Caixa não encontrado.',404);
+   send(res,200,{register,movements:db.prepare('SELECT * FROM cash_movements WHERE session_id=? AND business_id=? ORDER BY rowid DESC').all(register.id,user.business_id)});return;
+  }
+  if(/^\/api\/commerce\/[a-z-]+$/.test(route)&&method==='POST'){
+   admin(user);const input=await body(req);send(res,200,commerceCommand(db,user,route.split('/').pop(),input));return;
+  }
   if(route==='/api/whatsapp'&&method==='GET'){admin(user);send(res,200,{...whatsapp.status(user.business_id),messages:whatsapp.history(user.business_id)});return;}
   if(route==='/api/whatsapp'&&method==='PUT'){admin(user);const input=await body(req);let result;try{result=whatsapp.configure(user,input);}catch(error){fail(error.message);}send(res,200,result);return;}
   if(route==='/api/whatsapp/process'&&method==='POST'){admin(user);await whatsapp.tick();send(res,200,{...whatsapp.status(user.business_id),messages:whatsapp.history(user.business_id)});return;}
@@ -132,7 +148,7 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
    const result=transaction(db,()=>{
     const s=readState(db,user.business_id);
     const previousSnapshot=id?s.appointments.find(a=>a.id===id):null;
-    if(id){const previous=s.appointments.find(a=>a.id===id);if(!previous||!own(user,previous))fail('Atendimento não encontrado.',404);}
+    if(id){const previous=s.appointments.find(a=>a.id===id);if(!previous||!own(user,previous))fail('Atendimento não encontrado.',404);assertUnsettled(db,user.business_id,id);}
     const a={clientId:user.role==='client'?user.client_id:text(input.clientId,'cliente',80),serviceId:text(input.serviceId,'serviço',80),professionalId:text(input.professionalId,'profissional',80),date:text(input.date,'data',10),start:text(input.start,'horário',5)};
     let appointment;try{appointment=saveAppointment(s,a,id);}catch(error){fail(error.message,409);}
     writeAppointment(db,user.business_id,appointment);audit(db,user,id?'appointment_rescheduled':'appointment_created',appointment.id);
@@ -147,6 +163,7 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
     const a=readState(db,user.business_id).appointments.find(a=>a.id===id);
     if(!a||!own(user,a))fail('Atendimento não encontrado.',404);
     if(a.status==='cancelled')fail('Este atendimento já foi cancelado.',409);
+    if(action==='cancel')assertUnsettled(db,user.business_id,id);
     if(action==='cancel')a.status='cancelled';else if(action==='confirm')a.status='confirmed';else a.late=true;
     writeAppointment(db,user.business_id,a);audit(db,user,'appointment_'+action,a.id);
    });send(res,200,{ok:true});return;

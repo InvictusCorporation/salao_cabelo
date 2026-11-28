@@ -1,4 +1,12 @@
-# Situação — 28 de novembro de 2026 — v0.5
+# Situação — 28 de novembro de 2026 — v0.6
+
+## Produtos, caixa e comissões — v0.6.0
+
+Módulos administrativos com SQLite v4 aditivo: catálogo e estoque auditável; venda de produtos e recebimento de atendimento com preços do servidor; caixa único aberto, dinheiro/Pix/cartões, entradas/despesas, suprimento/sangria, fechamento com diferença justificada; comissões por profissional para produtos/serviços, percentuais fotografados na venda e pagamento registrado no caixa. Vendas têm estorno integral com retorno do estoque e anulação da comissão pendente. Venda com comissão já paga exige conciliação e tem estorno bloqueado.
+
+Operações atômicas e idempotentes, proteção contra estoque negativo, recebimento repetido e pagamento repetido. Atendimento recebido não é cancelado nem remarcado antes de estorno. Painel atualizado para recebimentos reais e vendas de produtos. Nenhuma integração de cobrança, Pix, adquirente ou nota fiscal; os módulos registram operações realizadas pelo salão. Percentuais inicialmente 0%, configuráveis pelo administrador. Guia em COMERCIO.md.
+
+Verificação: 80 testes automatizados, sendo 20 novos, incluindo migração de banco v3 com sessão e senha preservadas; conferência visual do fluxo completo em banco local separado e caixa em viewport de 390 px. Dados de teste excluídos da publicação.
 
 ## Nova interface — v0.5.0
 
@@ -58,7 +66,7 @@ Aplicativo publicado em https://76.13.113.108:8445/ com HTTPS válido, serviços
 
 ## Validação
 
-60 testes passaram. Os testes de domínio e integração cobrem autenticação, permissões, isolamento, segurança das requisições, transações, concorrência por vaga, remarcação, logout, expiração e persistência. A validação de navegador utilizou contas fictícias de administrador, profissional e cliente em banco temporário, incluindo criação de serviço, criação de reserva e persistência após recarregar.
+80 testes passaram. Os testes cobrem domínio, autenticação, permissões, isolamento, segurança das requisições, transações, concorrência por vaga e estoque, remarcação, logout, expiração, migração, persistência e módulos financeiros. As validações de navegador utilizam contas fictícias em banco temporário, incluindo reserva, produto, venda, recebimento, comissão e fechamento. Nenhum registro de teste é publicado em produção.
 
 Na entrega v0.2, o banco principal foi inicializado sem usuários para o primeiro acesso do proprietário. A atualização v0.3 preserva contas, sessões e cadastros existentes. As contas de teste não estão no banco principal.
 

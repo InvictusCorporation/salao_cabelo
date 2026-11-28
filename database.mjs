@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { seed } from './domain.mjs';
+import {migrateCommerce} from './commerce-schema.mjs';
 
 export function openDatabase(filename) {
   if (filename !== ':memory:') mkdirSync(dirname(filename), { recursive: true });
@@ -49,7 +50,8 @@ export function openDatabase(filename) {
     CREATE TABLE IF NOT EXISTS admin_recovery(
       token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       password_fingerprint TEXT NOT NULL,expires_at INTEGER NOT NULL,used_at INTEGER);
-    PRAGMA user_version=3;`);
+    `);
+  migrateCommerce(db);
   if (!db.prepare('SELECT id FROM businesses WHERE id=?').get('main')) {
     db.prepare('INSERT INTO businesses(id,data) VALUES(?,?)').run('main', JSON.stringify({ ...seed().business, timezone: 'America/Fortaleza' }));
   }

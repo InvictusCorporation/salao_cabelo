@@ -1,5 +1,15 @@
 # VPS — publicação em 11 de novembro de 2026
 
+## Produtos, caixa e comissões — 28 de novembro de 2026 — v0.6.0
+
+Módulos publicados no mesmo endereço, com API administrativa e SQLite v4 aditivo. Os 80 testes passaram no Node.js exclusivo da VPS antes da ativação. Também foi criada uma cópia SQLite consistente do banco de produção no diretório privado da release; a migração dessa cópia preservou o hash agregado de estabelecimentos, clientes, profissionais, serviços, contas, sessões, reservas e fila, sem criar registros financeiros demonstrativos.
+
+Executado backup consistente pelo serviço próprio e backup do código em `/var/backups/invictus-beauty/code-before-commerce-20261128.tar.gz`. O pacote foi conferido por SHA-256. Somente o serviço do salão foi parado para substituir seus arquivos; na ativação, o banco foi migrado no local. O hash agregado dos registros existentes permaneceu igual antes/depois. O banco local de testes não foi transferido. Os módulos começam vazios e percentuais de comissão não configurados equivalem a 0%.
+
+O proxy `invictus-beauty-web` tem dependência `Requires=invictus-beauty.service`: parar explicitamente a aplicação também para o proxy. Após iniciar a aplicação, foi iniciado novamente apenas o proxy do salão. Ambos foram conferidos individualmente como ativos. Em próximas publicações que usem stop/start, iniciar ambos e verificar cada serviço separadamente; `systemctl is-active` com múltiplos serviços pode retornar sucesso se apenas um estiver ativo.
+
+Página, JavaScript e CSS dos módulos responderam HTTP 200 pelo HTTPS público; `/api/commerce` sem sessão respondeu 401. Os arquivos servidos coincidem com a release. Os PIDs dos serviços dos outros projetos permaneceram iguais. A cópia de migração fica em diretório de release com permissão 700, não publicado por HTTP. Regras de operação e limites em [COMERCIO.md](COMERCIO.md).
+
 ## Atualização da interface — 28 de novembro de 2026 — v0.5.0
 
 Nova interface escura e dourada publicada no mesmo endereço e serviço. A aplicação anterior foi conferida por SHA-256 antes da atualização. O pacote transferido foi validado por SHA-256 e os 60 testes passaram no runtime exclusivo da VPS, em bancos temporários.

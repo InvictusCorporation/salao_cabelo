@@ -1,5 +1,9 @@
 # Decisões e regras — v0.2
 
+## Atualização v0.6 — produtos e financeiro
+
+As seções anteriores registram a evolução histórica. Na v0.6 o banco usa esquema v4 aditivo e transacional, com estoque, caixa, vendas, comissões e deduplicação de operações. Valores financeiros são inteiros em centavos, taxas em centésimos de ponto percentual, e preços/taxas são fotografados no recebimento. Toda movimentação depende de administrador e caixa aberto, com recibos internos imutáveis e estorno por contrapartida. Não há cobrança nem transferência automática. As regras atuais e seus limites estão em [COMERCIO.md](COMERCIO.md).
+
 ## Arquitetura
 
 O aplicativo permanece na pasta local do projeto e não foi publicado. O servidor HTTP agora é responsável por autenticação, autorização, disponibilidade e persistência.

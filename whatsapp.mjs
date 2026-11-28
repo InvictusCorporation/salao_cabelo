@@ -142,6 +142,10 @@ export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock
      if(!row||row.recipient!==message.from||row.kind==='birthday'||!equal(data,actionPayload(row,action))||eligibility(row,clock()))continue;
      if(row.provider_id&&message.context?.id&&message.context.id!==row.provider_id)continue;
      const a=readState(db,row.business_id).appointments.find(a=>a.id===row.appointment_id);
+     if(action==='cancel'&&db.prepare("SELECT id FROM sales WHERE business_id=? AND appointment_id=? AND status='completed'").get(row.business_id,a.id)){
+      db.prepare('UPDATE whatsapp_outbox SET action_requested=?,updated_at=? WHERE id=?').run('cancel_requested',clock(),row.id);
+      audit(db,{id:'whatsapp',business_id:row.business_id},'whatsapp_cancel_requires_refund',a.id);continue;
+     }
      if(action==='confirm')a.status='confirmed';else if(action==='cancel')a.status='cancelled';
      writeAppointment(db,row.business_id,a);
      db.prepare('UPDATE whatsapp_outbox SET action_requested=?,updated_at=? WHERE id=?').run(action,clock(),row.id);

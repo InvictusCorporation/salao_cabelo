@@ -29,6 +29,19 @@ test('WhatsApp fica desligado sem credenciais e sem webhook verificado',()=>{
  const f=createApp({dbPath:':memory:',whatsapp:{config:whatsappConfig({})}});
  try{const status=f.whatsapp.status();assert.equal(status.ready,false);assert.equal(status.settings.enabled,false);assert(status.missing.includes('WHATSAPP_ACCESS_TOKEN'));assert.throws(()=>f.whatsapp.configure({id:'test',business_id:'main'},{enabled:true,bookings:true,reminders:true,birthdays:true,birthdayHour:9}),/conexão/);assert.equal(f.whatsapp.verification(new URLSearchParams()),null);}finally{f.db.close();}
 });
+
+test('cancelamento por WhatsApp preserva atendimento recebido e registra necessidade de estorno',async()=>{
+ const f=fixture();try{
+  f.whatsapp.enqueueBooking('main',f.appointment);await f.whatsapp.tick();const message=rows(f)[0];
+  f.db.prepare("INSERT INTO users(id,business_id,name,email,password_hash,role) VALUES('cash-admin','main','Gestor','cash@example.test','unused-test-hash','admin')").run();
+  f.db.prepare("INSERT INTO cash_sessions(id,business_id,opened_at,opened_by,opening_cents) VALUES('cash-test','main',?,'cash-admin',0)").run(new Date().toISOString());
+  f.db.prepare("INSERT INTO sales(id,business_id,session_id,appointment_id,client_id,professional_id,client_name,professional_name,total_cents,method,status,created_at,business_date,created_by) VALUES('sale-test','main','cash-test',?,'pedro','lucas','Pedro','Lucas',7500,'pix','completed',?,?,'cash-admin')").run(f.appointment.id,new Date().toISOString(),today);
+  const payload=f.whatsapp.actionPayload(message,'cancel');
+  assert.equal(signed(f,{messages:[{id:'paid-cancel',from:message.recipient,type:'button',button:{payload}}]}),true);
+  assert.equal(readState(f.db,'main').appointments[0].status,'pending');
+  assert.equal(rows(f)[0].action_requested,'cancel_requested');
+ }finally{f.close();}
+});
 test('consentimentos separados, número internacional e histórico de alteração',()=>{
  assert.throws(()=>whatsappFields({whatsappNumber:'85999990001',whatsappAppointments:true}),/DDI/);
  assert.throws(()=>whatsappFields({whatsappBirthdays:true}),/número/);

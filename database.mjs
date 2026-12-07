@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { seed } from './domain.mjs';
 import {migrateCommerce} from './commerce-schema.mjs';
+import {clientAccessMode} from './client-access.mjs';
 
 export function openDatabase(filename) {
   if (filename !== ':memory:') mkdirSync(dirname(filename), { recursive: true });
@@ -67,6 +68,7 @@ export function transaction(db, fn) {
 export function readState(db, businessId) {
   const business = db.prepare('SELECT data,revision FROM businesses WHERE id=?').get(businessId);
   const state = { business: JSON.parse(business.data), revision: business.revision };
+  state.business.clientAccess=clientAccessMode(state.business);
   for (const table of ['clients', 'professionals', 'services', 'waitlist']) {
     state[table] = db.prepare(`SELECT data FROM ${table} WHERE business_id=? ORDER BY rowid`).all(businessId).map(row => JSON.parse(row.data));
   }

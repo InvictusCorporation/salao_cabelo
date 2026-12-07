@@ -1,10 +1,12 @@
-# Invictus Beauty — v0.7.0
+# Invictus Beauty — v0.8.0
 
 Aplicativo web para barbearias e salões da Invictus Systems, com autenticação de administrador, profissional e cliente, API e banco SQLite persistente no servidor.
 
 Interface escura e dourada com produtos e estoque, vendas e recebimentos, abertura/fechamento de caixa e comissões por profissional. Guia de operação, integridade e limites: [docs/COMERCIO.md](docs/COMERCIO.md).
 
 **Relatórios** reúne faturamento, vendas de produtos e comissões por período, com gráficos, filtros rápidos e exportação CSV. Regras de cálculo e uso: [docs/RELATORIOS.md](docs/RELATORIOS.md).
+
+Em **Configurações → Acesso dos clientes**, escolha uso interno (ERP para a equipe) ou autoatendimento. O modo interno bloqueia o portal de clientes e encerra suas sessões, preservando cadastros e agendamentos. WhatsApp continua independente. Guia: [docs/MODO-DE-USO.md](docs/MODO-DE-USO.md).
 
 ## Acesso na VPS
 
@@ -29,7 +31,7 @@ Abra http://127.0.0.1:4173 no mesmo computador. Para encerrar, use Ctrl+C no ter
 1. Preencha seu nome, nome do estabelecimento, e-mail e senha (12 a 128 caracteres).
 2. A primeira conta recebe o perfil Administrador. Essa configuração só pode ser concluída uma vez.
 3. Cadastre serviços em Serviços e profissionais em Profissionais. Defina os serviços que cada profissional realiza.
-4. Cadastre clientes ou permita que se cadastrem pela opção “Sou cliente e quero me cadastrar”.
+4. Cadastre clientes. Se o autoatendimento estiver ativado, eles também podem se cadastrar pela opção “Sou cliente e quero me cadastrar”.
 5. Em Acessos, crie contas vinculadas a profissionais ou clientes já cadastrados, informando e-mail e senha temporária. A troca dessa senha é obrigatória no primeiro login.
 6. Crie os atendimentos na agenda, ou entre como cliente para agendar.
 

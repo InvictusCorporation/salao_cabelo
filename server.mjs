@@ -14,6 +14,7 @@ import {createWhatsApp,appointmentFingerprint} from './whatsapp.mjs';
 import {inspectRecovery,completeAdminRecovery} from './recovery.mjs';
 import {commerceCommand,readCommerce,assertUnsettled} from './commerce.mjs';
 import {readReports} from './reports.mjs';
+import {clientSelfServiceEnabled,requireClientSelfService,requireUserAccess} from './client-access.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.jpg':'image/jpeg'};
 const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/commerce-ui.js','/commerce.css','/reports-ui.js','/report-csv.mjs','/reports.css','/assets/barbershop-hero.jpg']);
@@ -39,7 +40,7 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
   }return s;
  }
  function authenticate(req){const u=getSession(db,req);if(!u)fail('Entre na sua conta para continuar.',401);return u;}
- function loginResult(req,res,u){const old=getSession(db,req);if(old)db.prepare('DELETE FROM sessions WHERE token_hash=?').run(old.token_hash);const session=createSession(db,u.id);cookie(res,session.token);send(res,200,{user:safeUser(u),csrf:session.csrf});}
+ function loginResult(req,res,u){requireUserAccess(db,u);const old=getSession(db,req);if(old)db.prepare('DELETE FROM sessions WHERE token_hash=?').run(old.token_hash);const session=createSession(db,u.id);cookie(res,session.token);send(res,200,{user:safeUser(u),csrf:session.csrf});}
  async function body(req){let raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>262144)fail('Requisição muito grande.',413);}try{const v=JSON.parse(raw);if(!v||typeof v!=='object'||Array.isArray(v))throw Error();return v;}catch{fail('JSON inválido.');}}
  async function api(req,res,url){
   const route=url.pathname,method=req.method;
@@ -51,7 +52,10 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
    if(req.headers.origin!==expected)fail('Origem da requisição não autorizada.',403);
    if(!req.headers['content-type']?.startsWith('application/json'))fail('Envie JSON.',415);
   }
-  if(route==='/api/auth/status'&&method==='GET'){send(res,200,{needsSetup:!db.prepare('SELECT id FROM users LIMIT 1').get(),authenticated:Boolean(getSession(db,req))});return;}
+  if(route==='/api/auth/status'&&method==='GET'){
+   const u=getSession(db,req),enabled=clientSelfServiceEnabled(db);
+   send(res,200,{needsSetup:!db.prepare('SELECT id FROM users LIMIT 1').get(),authenticated:Boolean(u&&(u.role!=='client'||clientSelfServiceEnabled(db,u.business_id))),clientSelfService:enabled});return;
+  }
   if(['/api/auth/admin-recovery/inspect','/api/auth/admin-recovery/complete'].includes(route)&&method==='POST'){
    if(!rateLimit(db,'admin-recovery:'+req.socket.remoteAddress,20))fail('Muitas tentativas. Aguarde 15 minutos.',429);
    const input=await body(req);
@@ -60,6 +64,7 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
   }
   if(['/api/auth/setup','/api/auth/register','/api/auth/login'].includes(route)&&method==='POST'){
    const input=await body(req),address=req.socket.remoteAddress;
+   if(route.endsWith('/register'))requireClientSelfService(db);
    if(!rateLimit(db,'auth-ip:'+address,100))fail('Muitas tentativas. Aguarde 15 minutos.',429);
    const loginEmail=email(input.email);
    if(!rateLimit(db,'auth-account:'+address+':'+loginEmail))fail('Muitas tentativas. Aguarde 15 minutos.',429);
@@ -76,6 +81,7 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
     const exists=db.prepare('SELECT id FROM users LIMIT 1').get();
     if(isSetup&&exists)fail('A configuração inicial já foi concluída.',409);
     if(!isSetup&&!exists)fail('Configure primeiro a conta administradora.',409);
+    if(!isSetup)requireClientSelfService(db);
     if(db.prepare('SELECT id FROM users WHERE email=?').get(loginEmail))fail('Não foi possível cadastrar esse e-mail.',409);
     let clientId=null;
     if(isSetup){const b=readState(db,'main').business;b.name=text(input.businessName,'nome do estabelecimento',90);db.prepare('UPDATE businesses SET data=? WHERE id=?').run(JSON.stringify(b),'main');}
@@ -86,6 +92,9 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
    loginResult(req,res,db.prepare('SELECT * FROM users WHERE id=?').get(id));return;
   }
   const user=authenticate(req);
+  if(route!=='/api/auth/logout'){
+   try{requireUserAccess(db,user);}catch(error){db.prepare('DELETE FROM sessions WHERE token_hash=?').run(user.token_hash);cookie(res,'',0);throw error;}
+  }
   if(write&&req.headers['x-csrf-token']!==user.csrf)fail('Sua sessão precisa ser atualizada. Recarregue a página.',403);
   if(route==='/api/auth/me'&&method==='GET'){send(res,200,{user:safeUser(user),csrf:user.csrf});return;}
   if(route==='/api/auth/logout'&&method==='POST'){db.prepare('DELETE FROM sessions WHERE token_hash=?').run(user.token_hash);cookie(res,'',0);send(res,200,{ok:true});return;}
@@ -95,7 +104,7 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
    if(typeof input.currentPassword!=='string'||input.currentPassword.length>128||!await verifyPassword(input.currentPassword,user.password_hash))fail('Senha atual incorreta.');
    if(!passwordValid(input.password))fail('Use uma senha de 12 a 128 caracteres.');
    const hash=await hashPassword(input.password);
-   transaction(db,()=>{db.prepare('UPDATE users SET password_hash=?,must_change=0 WHERE id=?').run(hash,user.id);db.prepare('DELETE FROM sessions WHERE user_id=?').run(user.id);db.prepare('DELETE FROM admin_recovery WHERE user_id=?').run(user.id);audit(db,user,'password_changed',user.id);});
+   transaction(db,()=>{requireUserAccess(db,user);db.prepare('UPDATE users SET password_hash=?,must_change=0 WHERE id=?').run(hash,user.id);db.prepare('DELETE FROM sessions WHERE user_id=?').run(user.id);db.prepare('DELETE FROM admin_recovery WHERE user_id=?').run(user.id);audit(db,user,'password_changed',user.id);});
    loginResult(req,res,db.prepare('SELECT * FROM users WHERE id=?').get(user.id));return;
   }
   if(user.must_change)fail('Altere sua senha temporária antes de continuar.',403);
@@ -122,7 +131,7 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
   if(/^\/api\/whatsapp\/[^/]+\/retry$/.test(route)&&method==='POST'){admin(user);try{whatsapp.retry(user,route.split('/')[3]);}catch(error){fail(error.message,409);}send(res,200,{ok:true});return;}
   if(route==='/api/account/whatsapp'&&method==='PUT'){
    if(user.role!=='client')fail('Acesso exclusivo do cliente.',403);const input=await body(req);
-   transaction(db,()=>{const c=readState(db,user.business_id).clients.find(c=>c.id===user.client_id);if(!c)fail('Cadastro não encontrado.',404);let wa;try{wa=whatsappFields(input,c,'self-account');}catch(error){fail(error.message);}Object.assign(c,wa);db.prepare('UPDATE clients SET data=? WHERE id=? AND business_id=?').run(JSON.stringify(c),c.id,user.business_id);audit(db,user,'whatsapp_consent_updated',c.id);});send(res,200,{ok:true});return;
+   transaction(db,()=>{requireUserAccess(db,user);const c=readState(db,user.business_id).clients.find(c=>c.id===user.client_id);if(!c)fail('Cadastro não encontrado.',404);let wa;try{wa=whatsappFields(input,c,'self-account');}catch(error){fail(error.message);}Object.assign(c,wa);db.prepare('UPDATE clients SET data=? WHERE id=? AND business_id=?').run(JSON.stringify(c),c.id,user.business_id);audit(db,user,'whatsapp_consent_updated',c.id);});send(res,200,{ok:true});return;
   }
   if(route==='/api/admin/state'&&method==='PUT'){
    admin(user);const input=await body(req);
@@ -133,7 +142,10 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
      db.prepare('INSERT INTO '+table+'(id,business_id,data) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data').run(item.id,user.business_id,JSON.stringify(item));
     }
     for(const row of current.waitlist)if(!v.waitlist.some(x=>x.id===row.id))db.prepare('DELETE FROM waitlist WHERE id=? AND business_id=?').run(row.id,user.business_id);
-    db.prepare('UPDATE businesses SET data=? WHERE id=?').run(JSON.stringify(v.business),user.business_id);audit(db,user,'configuration_updated');
+    db.prepare('UPDATE businesses SET data=? WHERE id=?').run(JSON.stringify(v.business),user.business_id);
+    if(v.business.clientAccess==='internal')db.prepare("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE business_id=? AND role='client')").run(user.business_id);
+    audit(db,user,'configuration_updated');
+    if(current.business.clientAccess!==v.business.clientAccess)audit(db,user,'client_access_'+v.business.clientAccess);
    });send(res,200,scopedState(user));return;
   }
   if(route==='/api/availability'&&method==='GET'){
@@ -148,6 +160,7 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
    if(user.role==='professional')fail('A criação e a remarcação são feitas pelo cliente ou administrador.',403);
    const input=await body(req),id=method==='PUT'?route.split('/').pop():undefined;
    const result=transaction(db,()=>{
+    requireUserAccess(db,user);
     const s=readState(db,user.business_id);
     const previousSnapshot=id?s.appointments.find(a=>a.id===id):null;
     if(id){const previous=s.appointments.find(a=>a.id===id);if(!previous||!own(user,previous))fail('Atendimento não encontrado.',404);assertUnsettled(db,user.business_id,id);}
@@ -179,10 +192,12 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
   if(route==='/api/users'&&method==='POST'){
    admin(user);const input=await body(req),role=input.role;
    if(!['professional','client'].includes(role))fail('Escolha profissional ou cliente.');
+   if(role==='client')requireClientSelfService(db,user.business_id);
    const loginEmail=email(input.email),referenceId=text(input.referenceId,'cadastro vinculado',80);
    if(!passwordValid(input.password))fail('Use uma senha temporária de 12 a 128 caracteres.');
    const hash=await hashPassword(input.password),id=randomUUID();
    transaction(db,()=>{
+    if(role==='client')requireClientSelfService(db,user.business_id);
     const table=role==='professional'?'professionals':'clients',record=db.prepare('SELECT data FROM '+table+' WHERE id=? AND business_id=?').get(referenceId,user.business_id);
     if(!record)fail('Cadastro vinculado não encontrado.',404);
     if(db.prepare('SELECT id FROM users WHERE email=? OR professional_id=? OR client_id=?').get(loginEmail,referenceId,referenceId))fail('E-mail ou cadastro já possui uma conta.',409);
@@ -212,7 +227,7 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
   }catch(error){
    const conflict=error.message.includes('appointment_overlap'),status=error.status||(conflict?409:500);
    if(status===500)console.error('Falha interna:',error.code||error.name);
-   send(res,status,{error:conflict?'Este horário já está ocupado. Escolha outro horário.':status===500?'Não foi possível concluir a operação. Tente novamente.':error.message});
+   send(res,status,{error:conflict?'Este horário já está ocupado. Escolha outro horário.':status===500?'Não foi possível concluir a operação. Tente novamente.':error.message,...(error.publicCode==='CLIENT_ACCESS_DISABLED'?{code:error.publicCode}:{})});
   }
  });
  if(startWorkers)whatsapp.start();

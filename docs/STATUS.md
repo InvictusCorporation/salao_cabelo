@@ -1,4 +1,12 @@
-# Situação — 28 de novembro de 2026 — v0.7
+# Situação — 7 de dezembro de 2026 — v0.8
+
+## Modo de uso — v0.8.0
+
+Configuração administrativa para uso interno ou autoatendimento dos clientes, mantendo o tema atual. Uso interno bloqueia cadastro/login e todas as APIs do cliente, encerra suas sessões e mantém o acesso de administrador/profissional. Cadastros de clientes, contas, senhas, históricos, reservas e controles financeiros permanecem. Reativação exige novo login do cliente, sem restaurar sessões antigas. WhatsApp é independente.
+
+Instalações sem opção explícita mantêm autoatendimento até o administrador escolher mudar. Configuração no JSON existente, sem migração e sem alteração de esquema v4. Validação no servidor, proteção contra formulários antigos e requisições iniciadas antes da troca de modo. Detalhes em MODO-DE-USO.md.
+
+104 testes aprovados, incluindo 11 novos. Conferidos visualmente: escolha e persistência, login administrativo em uso interno, retirada e retorno do cadastro público e interface em 390 px. Testes usam banco local separado; nenhum dado fictício é publicado.
 
 ## Relatórios por período — v0.7.0
 
@@ -74,7 +82,7 @@ Aplicativo publicado em https://76.13.113.108:8445/ com HTTPS válido, serviços
 
 ## Validação
 
-93 testes passaram. Os testes cobrem domínio, autenticação, permissões, isolamento, segurança das requisições, transações, concorrência por vaga e estoque, remarcação, logout, expiração, migração, persistência e módulos financeiros. As validações de navegador utilizam contas fictícias em banco temporário, incluindo reserva, produto, venda, recebimento, comissão e fechamento. Nenhum registro de teste é publicado em produção.
+104 testes passaram. Os testes cobrem domínio, autenticação, permissões, isolamento, segurança das requisições, transações, concorrência por vaga e estoque, remarcação, logout, expiração, migração, persistência e módulos financeiros. As validações de navegador utilizam contas fictícias em banco temporário, incluindo reserva, produto, venda, recebimento, comissão e fechamento. Nenhum registro de teste é publicado em produção.
 
 Na entrega v0.2, o banco principal foi inicializado sem usuários para o primeiro acesso do proprietário. A atualização v0.3 preserva contas, sessões e cadastros existentes. As contas de teste não estão no banco principal.
 

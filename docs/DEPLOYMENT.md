@@ -1,5 +1,13 @@
 # VPS — publicação em 11 de novembro de 2026
 
+## Modo de uso — 7 de dezembro de 2026 — v0.8.0
+
+Publicada a opção administrativa entre uso interno e autoatendimento. Os 104 testes passaram no runtime exclusivo da VPS, incluindo 11 novos testes de acesso, revogação, isolamento e concorrência. O modo de produção foi conferido como autoatendimento e preservado; a escolha passa a ser feita pelo administrador em Configurações. Não houve migração ou mudança de esquema v4.
+
+Backup consistente executado e código anterior salvo em `/var/backups/invictus-beauty/code-before-access-20261207.tar.gz`. Pacote conferido por SHA-256. O hash agregado de todas as tabelas permaneceu igual antes/depois da atualização, assim como o modo de uso. Aplicação e proxy próprios foram conferidos individualmente como ativos. PIDs dos demais serviços permaneceram iguais.
+
+HTTPS público: página 200, status com autoatendimento disponível, JavaScript com a nova opção, helper privado 404 e estado sem sessão 401. Os testes visuais de alternância, persistência, acesso administrativo e retirada/retorno do cadastro público ocorreram somente no banco local de teste, sem alterar contas ou configuração de produção. Guia em [MODO-DE-USO.md](MODO-DE-USO.md).
+
 ## Relatórios por período — 28 de novembro de 2026 — v0.7.0
 
 Publicado no mesmo endereço e serviços do salão. Os 93 testes passaram no runtime Node.js exclusivo da VPS, incluindo 13 novos testes de relatórios. A consulta também foi validada no banco de produção por conexão SQLite somente leitura, sem gravar dados. Não há migração: esquema permanece v4.

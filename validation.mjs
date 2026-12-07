@@ -1,5 +1,6 @@
 import {localDate} from './domain.mjs';
 import {whatsappFields} from './whatsapp-fields.mjs';
+import {clientAccessMode} from './client-access.mjs';
 export function fail(message, status=400) { throw Object.assign(new Error(message), { status }); }
 export function birthDate(value) {
  if(value===undefined||value===null||value==='')return '';
@@ -24,10 +25,12 @@ export function validateConfig(input, current) {
   if(input.revision!==current.revision) fail('Os dados foram alterados por outro acesso. Atualize a página e tente novamente.',409);
   const b=input.business;
   if(!b)fail('Estabelecimento inválido.');
+  if(Object.hasOwn(b,'clientAccess')&&!['internal','self-service'].includes(b.clientAccess))fail('Escolha uso interno ou autoatendimento dos clientes.');
+  const clientAccess=Object.hasOwn(b,'clientAccess')?b.clientAccess:clientAccessMode(current.business);
   range(b.open,b.close);
   if(!['Barbearia','Salão de beleza','Barbearia e salão'].includes(b.type))fail('Tipo de estabelecimento inválido.');
   const days=list(b.days,7).map(d=>number(d,0,6));if(!days.length)fail('Selecione dias de funcionamento.');
-  const result={business:{name:text(b.name,'nome',90),type:b.type,address:text(b.address,'endereço',220,false),contact:text(b.contact,'contato',80,false),open:b.open,close:b.close,days:[...new Set(days)],closures:list(b.closures,300).map(c=>period(c)),reminders:number(b.reminders,1,168),timezone:'America/Fortaleza'}};
+  const result={business:{name:text(b.name,'nome',90),type:b.type,address:text(b.address,'endereço',220,false),contact:text(b.contact,'contato',80,false),open:b.open,close:b.close,days:[...new Set(days)],closures:list(b.closures,300).map(c=>period(c)),reminders:number(b.reminders,1,168),timezone:'America/Fortaleza',clientAccess}};
   result.clients=list(input.clients).map(c=>{let wa;try{wa=whatsappFields(c,current.clients.find(p=>p.id===c.id));}catch(error){fail(error.message);}return {id:text(c.id,'identificador',80),name:text(c.name,'nome',100),phone:text(c.phone,'telefone',30,false),birthDate:birthDate(c.birthDate),birthdayBenefit:text(c.birthdayBenefit||'','benefício de aniversário',300,false),...wa};});
   result.services=list(input.services).map(s=>({id:text(s.id,'identificador',80),name:text(s.name,'serviço',100),price:number(s.price,0,100000,false),duration:number(s.duration,5,600),gap:number(s.gap,0,180)}));
   result.professionals=list(input.professionals).map(p=>{

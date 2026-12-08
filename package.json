@@ -1,6 +1,6 @@
 {
   "name": "invictus-beauty",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,7 @@
     "backup": "node scripts/backup.mjs",
     "recover:admin": "node scripts/recover-admin.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check app.js && node --check client-access.mjs && node --check reports.mjs && node --check reports-ui.js && node --check report-csv.mjs && node --check commerce-ui.js && node --check commerce.mjs && node --check commerce-schema.mjs && node --check domain.mjs && node --check clients.mjs && node --check server.mjs && node --check database.mjs && node --check auth.mjs && node --check validation.mjs && node --check whatsapp.mjs && node --check whatsapp-fields.mjs && node --check recovery.mjs && node --check scripts/recover-admin.mjs && node --check fiscal.mjs && node --check fiscal-data.mjs && node --check fiscal-provider.mjs && node --check fiscal-schema.mjs && node --check fiscal-ui.js && node --check fiscal-certificates.mjs && node --check fiscal-direct-data.mjs && node --check fiscal-direct-transport.mjs && node --check fiscal-xml.mjs && node --check booking.mjs && node --check booking.js && node --check reception.mjs && node --check reception-ui.js && node --check birthday-ui.js && node --check birthday-campaign.mjs && node --check whatsapp-connections.mjs && node --check whatsapp-connection-ui.js && node --check whatsapp-template-guide.mjs && node --check whatsapp-embedded.mjs && node --check whatsapp-signup-ui.js && node --check advancement.mjs && node --check advancement-ui.js && node --check marketing.mjs && node --check marketing-ui.js"
+    "check": "node --check app.js && node --check client-access.mjs && node --check reports.mjs && node --check reports-ui.js && node --check report-csv.mjs && node --check commerce-ui.js && node --check commerce.mjs && node --check commerce-schema.mjs && node --check domain.mjs && node --check clients.mjs && node --check server.mjs && node --check database.mjs && node --check auth.mjs && node --check validation.mjs && node --check whatsapp.mjs && node --check whatsapp-fields.mjs && node --check recovery.mjs && node --check scripts/recover-admin.mjs && node --check fiscal.mjs && node --check fiscal-data.mjs && node --check fiscal-provider.mjs && node --check fiscal-schema.mjs && node --check fiscal-ui.js && node --check fiscal-certificates.mjs && node --check fiscal-direct-data.mjs && node --check fiscal-direct-transport.mjs && node --check fiscal-xml.mjs && node --check booking.mjs && node --check booking.js && node --check reception.mjs && node --check reception-birthday.mjs && node --check reception-ui.js && node --check birthday-ui.js && node --check birthday-campaign.mjs && node --check whatsapp-connections.mjs && node --check whatsapp-connection-ui.js && node --check whatsapp-template-guide.mjs && node --check whatsapp-embedded.mjs && node --check whatsapp-signup-ui.js && node --check advancement.mjs && node --check advancement-ui.js && node --check marketing.mjs && node --check marketing-ui.js"
   },
   "engines": {
     "node": ">=22.16.0"

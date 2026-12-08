@@ -1,4 +1,4 @@
-# Situação — 8 de dezembro de 2026 — v0.16.0
+# Situação — 8 de dezembro de 2026 — v0.17.0
 
 ## Atendimento OpenAI e link de agendamento — v0.11.0
 
@@ -158,3 +158,9 @@ O cadastro administrativo e o cadastro público de clientes exibem apenas WhatsA
 A mensagem automática usa o benefício definido em Clientes → Editar, com prioridade sobre a oferta padrão do salão. Campo vazio mantém a oferta padrão; sem campanha personalizada e sem benefício, conserva o modelo simples legado. Benefício individual exige o modelo personalizado de quatro variáveis, sem substituição silenciosa pelo simples. O texto antes usado como planejamento passa a ser conteúdo enviado ao cliente, incluindo condições. Prévia no cadastro e indicação nos aniversariantes. Conteúdo congelado ao enfileirar, deduplicação anual e autorização conferida no envio; nenhum desconto automático no caixa. Schema 11 inalterado. 194 testes aprovados localmente, incluindo benefícios diferentes por cliente, fallback, isolamento, falta de modelo e autorização.
 
 Publicação v0.16.0 conferida: 194 testes na VPS, schema 11, dados das 49 tabelas preservados, serviços próprios ativos e demais processos inalterados. Prévia individual publicada conferida; conexão WhatsApp e envio real permanecem pendentes.
+
+## Agente e benefício de aniversário — v0.17.0
+
+O atendimento IA consulta o benefício exclusivo do remetente identificado pelo webhook Meta, reconhece respostas à mensagem de aniversário recente, informa condições e auxilia por catálogo/disponibilidade/link pessoal. Oferta individual tem prioridade; sem ela, usa a padrão do salão. Divergência entre oferta enviada e cadastro atual, identificação ambígua/inativa ou alteração durante a consulta encaminha à equipe. Não confirma elegibilidade, não resgata brinde, não aplica desconto e não cria reserva pela conversa. Uso interno continua bloqueando links. Sem schema novo, chave e modelo existentes mantidos.
+
+Publicação v0.17.0 conferida: 205 testes na VPS, dados das 49 tabelas preservados, schema 11, serviços próprios ativos e demais processos inalterados. Tela Atendimento IA confirma chave/modelo existentes, WhatsApp pendente e automação desativada. Sem mensagens reais.

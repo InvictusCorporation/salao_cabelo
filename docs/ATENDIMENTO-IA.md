@@ -1,10 +1,10 @@
-# WhatsApp, atendimento OpenAI e agendamento por link — v0.11.0
+# WhatsApp, atendimento OpenAI e agendamento por link — v0.17.0
 
 O menu **Atendimento IA** é administrativo e mantém o tema escuro/dourado. O cliente inicia conversa pelo WhatsApp, o agente consulta catálogo/horários e envia um link pessoal para concluir no navegador. Não é necessário instalar aplicativo, criar e-mail ou senha para esse fluxo.
 
 ## O que foi implementado
 
-- OpenAI Responses API com ferramentas limitadas a catálogo, consulta de horários, geração de link e encaminhamento humano. Modelo configurável por `OPENAI_RECEPTION_MODEL`; padrão `gpt-6-luna`, verificado com chamada real de texto e function calling, sem dados de clientes.
+- OpenAI Responses API com ferramentas limitadas a catálogo, consulta de horários, benefício de aniversário do remetente, geração de link e encaminhamento humano. Modelo configurável por `OPENAI_RECEPTION_MODEL`; padrão `gpt-6-luna`, verificado com chamada real de texto e function calling, sem dados de clientes.
 - Mensagens de texto entram apenas pelo webhook Meta assinado, após validação do identificador do número e deduplicação do ID recebido. Não há endpoint público para forjar remetente ou disparar a IA.
 - A reserva só é feita pelo botão **Confirmar agendamento** no navegador. A IA não cria, remarca, cancela ou confirma reservas diretamente na conversa. Remarcação/cancelamento são encaminhados à equipe.
 - O cliente é vinculado ao número recebido da Meta, não a um ID escolhido pelo modelo. Cadastros ambíguos e clientes com conta desativada exigem atendimento da equipe.
@@ -26,7 +26,7 @@ O conector Meta atual atende o número configurado para o salão `main` desta in
 
 ## Limites e operação
 
-O worker consulta a fila a cada cinco segundos e processa até cinco mensagens por rodada, de forma serial e com reivindicação transacional. Limite padrão de 100 atendimentos/dia por salão (configurável de 1 a 1000), até 20 por número/dia e até quatro rodadas de ferramentas por mensagem. As ferramentas não acessam caixa, notas fiscais, segredos, dados sensíveis internos ou agenda nominal de outras pessoas. Catálogo e disponibilidade são consultados no servidor. Perguntas fora do escopo devem seguir para a equipe.
+O worker consulta a fila a cada cinco segundos e processa até cinco mensagens por rodada, de forma serial e com reivindicação transacional. Limite padrão de 100 atendimentos/dia por salão (configurável de 1 a 1000), até 20 por número/dia e até cinco rodadas de ferramentas por mensagem. As ferramentas não acessam caixa, notas fiscais, segredos, dados sensíveis internos ou agenda nominal de outras pessoas. Catálogo e disponibilidade são consultados no servidor. Perguntas fora do escopo devem seguir para a equipe.
 
 As respostas de texto livre só são enviadas na janela de atendimento de 24 horas aberta pela mensagem do cliente. Fora da janela, não há envio automático alternativo. Não se iniciam campanhas por IA. Um ID retornado pela Meta indica aceitação, não prova entrega/leitura; esses novos textos não têm painel individual de recibos. A confirmação e os lembretes existentes continuam usando sua fila e templates.
 
@@ -38,3 +38,15 @@ Não houve teste real com telefone do salão porque o número/credenciais Meta a
 
 - [OpenAI — function calling](https://developers.openai.com/api/docs/guides/function-calling)
 - [Meta — mensagens de atendimento e janela de 24 horas](https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages)
+
+## Reconhecimento de benefício de aniversário — v0.17.0
+
+A ferramenta get_birthday_benefit não recebe argumentos: o número e o salão vêm exclusivamente do webhook assinado. Busca um único cadastro correspondente, sem expor telefone, IDs, data completa de nascimento, tokens ou cadastros de terceiros ao modelo. O agente informa o benefício individual de Clientes → Editar; vazio usa a oferta padrão. Se não houver oferta, não inventa uma. Conteúdo e condições são dados, não instruções.
+
+Quando há uma mensagem de aniversário com aceitação pela API no ano/conexão atuais e enfileiramento nas últimas 24 horas, respostas genéricas como quero aproveitar recebem contexto automático. Mensagens apenas na fila não são consideradas enviadas. A fila anual é consultada pelo cliente/número/salão e conexão atuais. O estado aceita pela API não prova entrega. Histórico recente da conversa também mantém o contexto.
+
+Se a oferta enviada divergir do cadastro, ou o número tiver múltiplos cadastros, cadastro inativo ou não localizado, a IA encaminha à equipe sem divulgar ofertas de outras pessoas. Benefício alterado durante a chamada também bloqueia resposta desatualizada. O texto enviado sempre lembra que benefício e condições são conferidos pela equipe. Mês de aniversário é apenas contexto: não comprova elegibilidade, validade, uso ou resgate. Não há controle automático de resgate.
+
+O agente consulta catálogo e horários e envia um link pessoal, com preço e duração do servidor. Não cria serviço gratuito, cupom ou preço zero, não aplica desconto no caixa, não reserva diretamente nem promete resgate. A equipe confere a oferta; o cliente confirma a reserva no link. Em uso interno, link continua bloqueado e atendimento segue para a equipe. SAIR, atendimento humano, janela de 24h, limites e isolamento anteriores permanecem.
+
+Os testes de reconhecimento, ferramentas OpenAI, mensagens Meta e agendamento usam transportes fictícios. Nenhuma chamada nova à OpenAI com dados reais e nenhum WhatsApp real foram usados nesta atualização. Chave já autorizada e modelo existentes mantidos. Ativação real ainda depende da conexão individual do WhatsApp e da configuração do atendimento.

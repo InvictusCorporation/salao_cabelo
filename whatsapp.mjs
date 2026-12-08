@@ -1,7 +1,7 @@
 import {randomUUID,createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {readState,transaction,audit,writeAppointment} from './database.mjs';
 import {localDate} from './domain.mjs';
-import {validateBirthdayCampaign,birthdayOffer} from './birthday-campaign.mjs';
+import {validateBirthdayCampaign,birthdayContent,individualBirthdayBenefit} from './birthday-campaign.mjs';
 import {createWhatsAppConnections} from './whatsapp-connections.mjs';
 import {createMarketing} from './marketing.mjs';
 import {createAdvancement} from './advancement.mjs';
@@ -57,10 +57,11 @@ export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock
  function add(businessId,client,a,kind,key,now,expiresAt){
   if(!client.whatsappNumber||!(kind==='birthday'?client.whatsappBirthdays:client.whatsappAppointments))return null;
   const config=connections.load(businessId).config;
-  const campaign=kind==='birthday'?settings(businessId).birthdayCampaign:null;
+  const saved=settings(businessId).birthdayCampaign;
+  const campaign=kind==='birthday'&&(saved||individualBirthdayBenefit(client.birthdayBenefit))?birthdayContent(saved,client.birthdayBenefit):null;
   if(!templateReady(businessId,campaign?'custom':kind))return null;
   if(campaign&&!status(businessId).birthdayCampaignReady)return null;
-  const id=randomUUID(),snapshot=a?appointmentFingerprint(a):campaign?JSON.stringify({date:client.birthDate?.slice(5)||'',template:config.birthdayCampaignTemplate,values:[client.name,readState(db,businessId).business.name,campaign.message,birthdayOffer(campaign)]}):client.birthDate?.slice(5)||'';
+  const id=randomUUID(),snapshot=a?appointmentFingerprint(a):campaign?JSON.stringify({date:client.birthDate?.slice(5)||'',template:config.birthdayCampaignTemplate,benefitSource:campaign.source,values:[client.name,readState(db,businessId).business.name,campaign.message,campaign.offer]}):client.birthDate?.slice(5)||'';
   const inserted=db.prepare('INSERT OR IGNORE INTO whatsapp_outbox(id,business_id,client_id,appointment_id,kind,dedupe_key,snapshot,recipient,next_at,expires_at,updated_at,connection_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(id,businessId,client.id,a?.id||null,kind,businessId+':'+key,snapshot,client.whatsappNumber.slice(1),now,expiresAt,now,connectionKey(businessId));
   return inserted.changes?id:null;
  }

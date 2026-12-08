@@ -45,7 +45,7 @@ function fixture(options={}){
  let now=Date.parse(today+'T09:00:00-03:00');const requests=[];
  const fetchImpl=options.fetchImpl||(async(url,input)=>{requests.push({url,body:JSON.parse(input.body)});return {ok:true,status:200,json:async()=>({messages:[{id:'wamid.'+randomUUID()}]})};});
  const app=createApp({dbPath:':memory:',whatsapp:{config:{...config,...options.config},fetchImpl,clock:()=>now}}),db=app.db,s=seed();
- s.business.days=[0,1,2,3,4,5,6];s.clients[0]={...s.clients[0],birthDate:'2000-'+today.slice(5),birthdayBenefit:'SEGREDO INTERNO',...whatsappFields({whatsappNumber:'+55 (85) 99999-0001',whatsappAppointments:true,whatsappBirthdays:true})};
+ s.business.days=[0,1,2,3,4,5,6];s.clients[0]={...s.clients[0],birthDate:'2000-'+today.slice(5),birthdayBenefit:'',...whatsappFields({whatsappNumber:'+55 (85) 99999-0001',whatsappAppointments:true,whatsappBirthdays:true})};
  db.prepare('UPDATE businesses SET data=? WHERE id=?').run(JSON.stringify(s.business),'main');
  for(const table of ['clients','services','professionals'])for(const row of s[table])db.prepare('INSERT INTO '+table+'(id,business_id,data) VALUES(?,?,?)').run(row.id,'main',JSON.stringify(row));
  const appointment={...s.appointments[0],id:'wa-appointment',date:tomorrow,start:'09:00',status:'pending'};writeAppointment(db,'main',appointment);
@@ -87,7 +87,7 @@ test('confirmação tem seis variáveis e botões, com deduplicação e aceite d
 test('lembrete é criado somente na janela de antecedência e uma vez',async()=>{
  const f=fixture({settings:{reminders:true}});try{await f.whatsapp.tick();assert.equal(f.requests.length,1);assert.equal(rows(f)[0].kind,'reminder');await f.whatsapp.tick();assert.equal(f.requests.length,1);f.advance(25*3600000);await f.whatsapp.tick();assert.equal(f.requests.length,1);}finally{f.close();}
 });
-test('aniversário respeita horário e opt-in, sem expor benefício nem repetir no mesmo ano',async()=>{
+test('aniversário legado sem benefício individual respeita horário, opt-in e deduplicação anual',async()=>{
  const f=fixture({settings:{birthdays:true,birthdayHour:10}});try{await f.whatsapp.tick();assert.equal(f.requests.length,0);f.advance(3600000);await f.whatsapp.tick();assert.equal(f.requests.length,1);assert.equal(f.requests[0].body.template.components[0].parameters.length,2);assert(!JSON.stringify(f.requests[0].body).includes('SEGREDO INTERNO'));await f.whatsapp.tick();assert.equal(f.requests.length,1);f.advance(24*3600000);await f.whatsapp.tick();assert.equal(f.requests.length,1);}finally{f.close();}
 });
 test('retirada de autorização impede mensagens já enfileiradas',async()=>{
@@ -140,4 +140,34 @@ test('rota HTTP verifica challenge e assinatura sem exigir sessão do aplicativo
 });
 test('resposta de botão obsoleta não altera reserva remarcada',async()=>{
  const f=fixture();try{f.whatsapp.enqueueBooking('main',f.appointment);await f.whatsapp.tick();const row=rows(f)[0],payload=f.requests[0].body.template.components[3].parameters[0].payload;writeAppointment(f.db,'main',{...f.appointment,start:'10:00'});signed(f,{messages:[{id:'old-button',from:row.recipient,type:'button',button:{payload}}]});assert.equal(readState(f.db,'main').appointments[0].status,'pending');assert.equal(readState(f.db,'main').appointments[0].start,'10:00');}finally{f.close();}
+});
+
+
+test('aniversário envia o benefício individual junto da mensagem da equipe, com prioridade sobre a oferta padrão',async()=>{
+ const campaign={...defaultBirthdayCampaign,message:'Celebramos seu dia!',offerType:'percent',discount:10,conditions:'Condição padrão que não deve entrar'};
+ const f=fixture({config:{birthdayCampaignTemplate:'birthday_custom_test'},settings:{birthdays:true,birthdayCampaign:campaign}});
+ try{f.setClient({...f.client(),birthdayBenefit:'Hidratação de barba de presente. Válido neste mês.'});await f.whatsapp.tick();const p=f.requests[0].body.template.components[0].parameters;assert.equal(p.length,4);assert.equal(p[2].text,campaign.message);assert.equal(p[3].text,'Hidratação de barba de presente. Válido neste mês.');assert(!p[3].text.includes('10%'));assert(!p[3].text.includes('Condição padrão'));assert.equal(JSON.parse(rows(f)[0].snapshot).benefitSource,'client');await f.whatsapp.tick();assert.equal(f.requests.length,1);}finally{f.close();}
+});
+
+test('clientes recebem presentes diferentes e cliente sem benefício usa o padrão do próprio salão',async()=>{
+ const f=fixture({config:{birthdayCampaignTemplate:'birthday_custom_test'},settings:{birthdays:true,birthdayCampaign:{...defaultBirthdayCampaign,offerType:'gift',gift:'Acabamento de presente'}}});
+ try{f.setClient({...f.client(),birthdayBenefit:'15% de desconto. Não cumulativo.'});for(const [id,number,benefit] of [['rafael','+5585999990002','R$ 20 de desconto. Até o fim do mês.'],['juliana','+5585999990003','']]){const c=readState(f.db,'main').clients.find(c=>c.id===id);f.db.prepare('UPDATE clients SET data=? WHERE id=?').run(JSON.stringify({...c,birthDate:'1990-'+today.slice(5),birthdayBenefit:benefit,...whatsappFields({whatsappNumber:number,whatsappBirthdays:true})}),id);}await f.whatsapp.tick();assert.equal(f.requests.length,3);const messages=Object.fromEntries(f.requests.map(r=>[r.body.to,r.body.template.components[0].parameters[3].text]));assert.equal(messages['5585999990001'],'15% de desconto. Não cumulativo.');assert.equal(messages['5585999990002'],'R$ 20 de desconto. Até o fim do mês.');assert.equal(messages['5585999990003'],'Seu presente: Acabamento de presente.');}finally{f.close();}
+});
+
+test('benefício individual exige modelo personalizado e não cai silenciosamente no aniversário simples',async()=>{
+ const f=fixture({settings:{birthdays:true}});try{f.setClient({...f.client(),birthdayBenefit:'Um presente para você.'});await f.whatsapp.tick();assert.equal(rows(f).length,0);assert.equal(f.requests.length,0);}finally{f.close();}
+ const g=fixture({config:{birthdayCampaignTemplate:'birthday_custom_test'},settings:{birthdays:true}});try{g.setClient({...g.client(),birthdayBenefit:'Um presente para você.'});await g.whatsapp.tick();assert.equal(g.requests.length,1);const p=g.requests[0].body.template.components[0].parameters;assert.equal(p[2].text,defaultBirthdayCampaign.message);assert.equal(p[3].text,'Um presente para você.');}finally{g.close();}
+});
+
+test('benefício individual normaliza parágrafos e preserva o conteúdo já enfileirado',async()=>{
+ const f=fixture({config:{birthdayCampaignTemplate:'birthday_custom_test'},settings:{birthdays:true}});try{f.setClient({...f.client(),birthdayBenefit:'  Presente: hidratação.\nVálido neste mês.  '});f.whatsapp.schedule();f.setClient({...f.client(),birthdayBenefit:'Novo benefício para próximos enfileiramentos.'});await f.whatsapp.tick();assert.equal(f.requests[0].body.template.components[0].parameters[3].text,'Presente: hidratação. Válido neste mês.');assert.equal(rows(f).length,1);}finally{f.close();}
+});
+
+test('benefício individual não envia sem autorização, após saída, em outra data ou por confirmação de reserva',async()=>{
+ for(const type of ['consent','date','number']){const f=fixture({config:{birthdayCampaignTemplate:'birthday_custom_test'},settings:{birthdays:true}});try{f.setClient({...f.client(),birthdayBenefit:'Presente individual'});f.whatsapp.schedule();f.setClient({...f.client(),...(type==='consent'?{whatsappBirthdays:false}:type==='date'?{birthDate:'2000-'+tomorrow.slice(5)}:{whatsappNumber:'+5585999999999'})});await f.whatsapp.tick();assert.equal(f.requests.length,0);assert.equal(rows(f)[0].state,'skipped');}finally{f.close();}}
+ const g=fixture();try{g.setClient({...g.client(),birthdayBenefit:'Presente individual privado para aniversário'});g.whatsapp.enqueueBooking('main',g.appointment);await g.whatsapp.tick();assert.equal(g.requests.length,1);assert(!JSON.stringify(g.requests[0].body).includes('Presente individual'));}finally{g.close();}
+});
+
+test('benefício de outro salão não entra na mensagem do salão atual',async()=>{
+ const f=fixture({config:{birthdayCampaignTemplate:'birthday_custom_test'},settings:{birthdays:true}});try{f.setClient({...f.client(),birthdayBenefit:'Presente do salão principal'});f.db.prepare('INSERT INTO businesses(id,data) VALUES(?,?)').run('other',JSON.stringify({...readState(f.db,'main').business,name:'Outro salão'}));f.db.prepare('INSERT INTO clients VALUES(?,?,?)').run('other-client','other',JSON.stringify({...f.client(),id:'other-client',birthdayBenefit:'OFERTA EXCLUSIVA DO OUTRO SALÃO'}));await f.whatsapp.tick();assert.equal(f.requests.length,1);assert.equal(f.requests[0].body.template.components[0].parameters[3].text,'Presente do salão principal');assert(!JSON.stringify(f.requests).includes('OFERTA EXCLUSIVA'));}finally{f.close();}
 });

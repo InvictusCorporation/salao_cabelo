@@ -17,6 +17,16 @@ export function birthdayOffer(campaign){
  return offer+(campaign.conditions?' Condições: '+campaign.conditions:'');
 }
 
-export function birthdayPreview(campaign,client,salon){
- return 'Olá, '+client+'! A equipe do '+salon+' deseja um feliz aniversário! Mensagem da equipe: '+campaign.message+' Seu benefício de aniversário: '+birthdayOffer(campaign)+' Fale conosco para agendar e conferir os detalhes.\nPara parar mensagens, responda SAIR.';
+export function individualBirthdayBenefit(value){
+ return typeof value==='string'?value.replace(/[\s\u0000-\u001f\u007f]+/g,' ').trim():'';
+}
+
+export function birthdayContent(campaign=defaultBirthdayCampaign,individual=''){
+ const benefit=individualBirthdayBenefit(individual),cfg=campaign||defaultBirthdayCampaign;
+ return {message:cfg.message,offer:benefit||birthdayOffer(cfg),source:benefit?'client':'salon'};
+}
+
+export function birthdayPreview(campaign,client,salon,individual=''){
+ const content=birthdayContent(campaign,individual);
+ return 'Olá, '+client+'! A equipe do '+salon+' deseja um feliz aniversário! Mensagem da equipe: '+content.message+' Seu benefício de aniversário: '+content.offer+' Fale conosco para agendar e conferir os detalhes.\nPara parar mensagens, responda SAIR.';
 }

@@ -1,4 +1,4 @@
-# Situação — 8 de dezembro de 2026 — v0.15.1
+# Situação — 8 de dezembro de 2026 — v0.16.0
 
 ## Atendimento OpenAI e link de agendamento — v0.11.0
 
@@ -77,7 +77,7 @@ Aplicativo publicado em https://76.13.113.108:8445/ com HTTPS válido, serviços
 - Histórico por cliente com agendamentos, valores previstos e cancelamentos.
 - Data de nascimento opcional no cadastro administrativo e no cadastro público.
 - Aniversariantes por mês, destaque para o dia e lembrete no painel administrativo.
-- Campo interno para planejar brinde ou serviço de aniversário, sem envio ou concessão automática.
+- Benefício individual no cadastro incluído na mensagem de aniversário; desconto e entrega do brinde continuam sob controle da equipe.
 - Validação e persistência sem alteração do esquema ou exclusão de registros antigos.
 - Verificação visual em banco temporário: histórico, edição, persistência e filtro mensal.
 
@@ -152,3 +152,9 @@ Publicação v0.15.0 conferida: 188 testes aprovados na VPS, schema 11, dados da
 ## Cadastro com contato único — v0.15.1
 
 O cadastro administrativo e o cadastro público de clientes exibem apenas WhatsApp com DDI, sem o rótulo opcional. O campo separado de telefone foi retirado da interface. Listagem, aniversariantes, histórico e busca priorizam WhatsApp; os valores antigos de telefone continuam preservados e disponíveis como fallback de consulta. Nenhuma migração de contatos ou consentimento foi executada. Sem mudança de schema.
+
+## Benefício individual de aniversário — v0.16.0
+
+A mensagem automática usa o benefício definido em Clientes → Editar, com prioridade sobre a oferta padrão do salão. Campo vazio mantém a oferta padrão; sem campanha personalizada e sem benefício, conserva o modelo simples legado. Benefício individual exige o modelo personalizado de quatro variáveis, sem substituição silenciosa pelo simples. O texto antes usado como planejamento passa a ser conteúdo enviado ao cliente, incluindo condições. Prévia no cadastro e indicação nos aniversariantes. Conteúdo congelado ao enfileirar, deduplicação anual e autorização conferida no envio; nenhum desconto automático no caixa. Schema 11 inalterado. 194 testes aprovados localmente, incluindo benefícios diferentes por cliente, fallback, isolamento, falta de modelo e autorização.
+
+Publicação v0.16.0 conferida: 194 testes na VPS, schema 11, dados das 49 tabelas preservados, serviços próprios ativos e demais processos inalterados. Prévia individual publicada conferida; conexão WhatsApp e envio real permanecem pendentes.

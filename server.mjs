@@ -21,7 +21,7 @@ import {createWhatsAppEmbedded} from './whatsapp-embedded.mjs';
 import {clientSelfServiceEnabled,requireClientSelfService,requireUserAccess} from './client-access.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.jpg':'image/jpeg'};
-const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/commerce-ui.js','/commerce.css','/reports-ui.js','/report-csv.mjs','/reports.css','/fiscal-ui.js','/fiscal.css','/booking.html','/booking.js','/booking.css','/reception-ui.js','/whatsapp-connection-ui.js','/whatsapp-signup-ui.js','/whatsapp-template-guide.mjs','/birthday-ui.js','/birthday-campaign.mjs','/assets/barbershop-hero.jpg']);
+const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/commerce-ui.js','/commerce.css','/reports-ui.js','/report-csv.mjs','/reports.css','/fiscal-ui.js','/fiscal.css','/booking.html','/booking.js','/booking.css','/reception-ui.js','/whatsapp-connection-ui.js','/whatsapp-signup-ui.js','/advancement-ui.js','/whatsapp-template-guide.mjs','/birthday-ui.js','/birthday-campaign.mjs','/assets/barbershop-hero.jpg']);
 const own=(u,a)=>u.role==='admin'||(u.role==='professional'?a.professionalId===u.professional_id:a.clientId===u.client_id);
 export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secureCookies=false,whatsapp:waOptions={},fiscal:fiscalOptions={},reception:receptionOptions={},startWorkers=false,publicOrigin=process.env.PUBLIC_ORIGIN||''}={}){
  const db=openDatabase(dbPath);
@@ -149,7 +149,9 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
   if(route==='/api/whatsapp/connection'&&method==='PUT'){admin(user);if(!rateLimit(db,'wa-connect:'+user.id,20))fail('Muitas alterações. Aguarde.',429);send(res,200,whatsapp.connections.save(user,await body(req)));return;}
   if(route==='/api/whatsapp/connection/check'&&method==='POST'){admin(user);if(!rateLimit(db,'wa-check:'+user.id,10))fail('Muitas verificações. Aguarde.',429);const input=await body(req);send(res,200,await whatsapp.connections.check(user,input.version));return;}
   if(route==='/api/whatsapp/connection'&&method==='DELETE'){admin(user);const input=await body(req);send(res,200,whatsapp.connections.disconnect(user,input.version));return;}
-  if(route==='/api/whatsapp'&&method==='GET'){admin(user);send(res,200,{...whatsapp.status(user.business_id),messages:whatsapp.history(user.business_id)});return;}
+  if(route==='/api/whatsapp/advancements'&&method==='GET'){admin(user);send(res,200,whatsapp.advancement.read(user.business_id));return;}
+  if(/^\/api\/whatsapp\/advancements\/[^/]+\/close$/.test(route)&&method==='POST'){admin(user);send(res,200,whatsapp.advancement.close(user,route.split('/')[4]));return;}
+  if(route==='/api/whatsapp'&&method==='GET'){admin(user);send(res,200,{...whatsapp.status(user.business_id),messages:whatsapp.history(user.business_id),advancement:whatsapp.advancement.read(user.business_id)});return;}
   if(route==='/api/whatsapp'&&method==='PUT'){admin(user);const input=await body(req);let result;try{result=whatsapp.configure(user,input);}catch(error){fail(error.message);}send(res,200,result);return;}
   if(route==='/api/whatsapp/process'&&method==='POST'){admin(user);await whatsapp.tick();send(res,200,{...whatsapp.status(user.business_id),messages:whatsapp.history(user.business_id)});return;}
   if(/^\/api\/whatsapp\/[^/]+\/retry$/.test(route)&&method==='POST'){admin(user);try{whatsapp.retry(user,route.split('/')[3]);}catch(error){fail(error.message,409);}send(res,200,{ok:true});return;}
@@ -204,7 +206,7 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
     if(a.status==='cancelled')fail('Este atendimento já foi cancelado.',409);
     if(action==='cancel')assertUnsettled(db,user.business_id,id);
     if(action==='cancel')a.status='cancelled';else if(action==='confirm')a.status='confirmed';else a.late=true;
-    writeAppointment(db,user.business_id,a);audit(db,user,'appointment_'+action,a.id);
+    writeAppointment(db,user.business_id,a);if(action==='cancel')whatsapp.advancement.cancelled(user.business_id,a);audit(db,user,'appointment_'+action,a.id);
    });send(res,200,{ok:true});return;
   }
   if(route==='/api/professional/status'&&method==='POST'){

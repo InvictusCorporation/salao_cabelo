@@ -1,4 +1,4 @@
-# Situação — 8 de dezembro de 2026 — v0.13.0
+# Situação — 8 de dezembro de 2026 — v0.14.0
 
 ## Atendimento OpenAI e link de agendamento — v0.11.0
 
@@ -113,7 +113,7 @@ Na entrega v0.2, o banco principal foi inicializado sem usuários para o primeir
 | Negócio | Um estabelecimento por instalação; não há onboarding de múltiplos estabelecimentos na mesma instância. |
 | Configuração | Logotipo personalizado, horários por dia do profissional e sinalização completa de mudanças gerais de disponibilidade. |
 | Notificações | Ativar a conexão Meta preparada, definir número, aprovar modelos, publicar webhook HTTPS e testar entrega real. Avisos de atraso do profissional seguem pendentes. |
-| Antecipação | Prioridade, prazo, compatibilidade e oferta com transferência por aceite. |
+| Antecipação | Implementada; ativação real depende da conexão individual, autorização do cliente e modelo aprovado. |
 | Retorno | Lembretes periódicos, sem criação automática de reservas. |
 | Pagamento | Provedor, transferência em remarcação e regras de devolução. |
 | Migração | Importação dos antigos exemplos do navegador não executada. |
@@ -136,3 +136,9 @@ Validação da v0.12.0: 147 testes aprovados localmente e na VPS. Cofre instalad
 Embedded Signup v4 / Coexistência com botão na interface, troca imediata de código por token no servidor, validação do titular do número, webhook central com roteamento por salão, sincronização controlada e pausa da IA após resposta manual no celular. Schema 9 aditivo. 160 testes aprovados, incluindo duas contas isoladas, replay, sessão, origem, expiração, cancelamento, retomada e falhas incertas. Interface e confirmação simulada conferidas em desktop e 390 px, sem comunicação real com Meta. Aplicativo e configuração de produção da Invictus ainda precisam ser informados/liberados; nenhum número real conectado.
 
 Publicação da v0.13.0 conferida na VPS: schema 9, dados anteriores preservados, serviços próprios ativos e demais serviços sem mudanças. Nenhum número conectado. O botão aguarda aplicativo/configuração Meta da Invictus, ausentes no ambiente privado, com liberação desativada.
+
+## Antecipação automática — v0.14.0
+
+Cancelamentos oferecem a vaga a clientes com reserva posterior compatível no mesmo dia/profissional, mediante autorização específica. Prioridade à fila com reserva existente; uma pessoa por vez, prazo padrão de 10 minutos e antecedência de 60 minutos, configuráveis em Notificações. Só o aceite válido muda a reserva, preservando serviço, valor e duração; transação revalida conflitos e alterações. Recusa ou expiração passam ao próximo. Histórico em Notificações e Fila de espera. Schema 10 aditivo. 175 testes aprovados localmente; interface e aceite simulados em desktop e 390 px. Sem mensagem real. Guia: [ANTECIPACAO.md](ANTECIPACAO.md).
+
+Publicação v0.14.0 conferida: 175 testes na VPS, schema 10, dados das 44 tabelas anteriores preservados, três tabelas novas vazias e serviços próprios ativos. Outros serviços mantiveram processos. Sem WhatsApp conectado, automação real desativada.

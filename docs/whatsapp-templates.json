@@ -134,5 +134,46 @@
         "text": "Para parar mensagens, responda SAIR."
       }
     ]
+  },
+  {
+    "name": "invictus_antecipacao",
+    "language": "pt_BR",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Olá, {{1}}! Podemos antecipar seu atendimento de {{2}} com {{3}} em {{4}} para {{5}}. Seu horário atual é {{6}}. Responda até {{7}} (horário de Fortaleza). A troca só será confirmada após seu aceite e se a vaga continuar disponível.",
+        "example": {
+          "body_text": [
+            [
+              "Cliente Exemplo",
+              "Corte masculino",
+              "Profissional Exemplo",
+              "10/12/2026",
+              "10:00",
+              "14:00",
+              "09:10"
+            ]
+          ]
+        }
+      },
+      {
+        "type": "FOOTER",
+        "text": "Para parar mensagens, responda SAIR."
+      },
+      {
+        "type": "BUTTONS",
+        "buttons": [
+          {
+            "type": "QUICK_REPLY",
+            "text": "Aceitar antecipação"
+          },
+          {
+            "type": "QUICK_REPLY",
+            "text": "Manter meu horário"
+          }
+        ]
+      }
+    ]
   }
 ]

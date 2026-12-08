@@ -48,7 +48,7 @@ test('módulos exigem administrador, sessão e CSRF e não vazam pelo estado com
  for(const route of ['/commerce.mjs','/commerce-schema.mjs'])assert.equal((await request(route)).status,404);
 });
 test('migração é aditiva e mantém clientes, reservas e usuários ao abrir outra conexão',()=>{
- assert.equal(app2.db.prepare('PRAGMA user_version').get().user_version,9);
+ assert.equal(app2.db.prepare('PRAGMA user_version').get().user_version,10);
  assert.equal(readState(app2.db,'main').appointments.length,5);assert.equal(readState(app2.db,'main').clients.length,6);
  assert.equal(app2.db.prepare('SELECT count(*) AS n FROM users').get().n,3);
 });
@@ -66,7 +66,7 @@ test('migração de banco v3 real preserva cadastros, senha e sessão existentes
   assert.deepEqual(readState(migrated.db,'main'),original);
   assert.equal(migrated.db.prepare("SELECT password_hash FROM users WHERE id='legacy-admin'").get().password_hash,'preserved-hash');
   assert.equal(migrated.db.prepare('SELECT csrf FROM sessions').get().csrf,'preserved-csrf');
-  assert.equal(migrated.db.prepare('PRAGMA user_version').get().user_version,9);
+  assert.equal(migrated.db.prepare('PRAGMA user_version').get().user_version,10);
  }finally{migrated.db.close();}
 });
 test('produtos validam centavos inteiros, código único, estoque e versão concorrente',async()=>{

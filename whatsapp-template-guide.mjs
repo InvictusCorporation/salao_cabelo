@@ -30,5 +30,14 @@ export const whatsappTemplates={
     "category": "MARKETING",
     "body": "Olá, {{1}}! A equipe do {{2}} deseja um feliz aniversário! Mensagem da equipe: {{3}} Seu benefício de aniversário: {{4}} Fale conosco para agendar e conferir os detalhes.",
     "buttons": []
+  },
+  "advance": {
+    "name": "invictus_antecipacao",
+    "category": "UTILITY",
+    "body": "Olá, {{1}}! Podemos antecipar seu atendimento de {{2}} com {{3}} em {{4}} para {{5}}. Seu horário atual é {{6}}. Responda até {{7}} (horário de Fortaleza). A troca só será confirmada após seu aceite e se a vaga continuar disponível.",
+    "buttons": [
+      "Aceitar antecipação",
+      "Manter meu horário"
+    ]
   }
 };

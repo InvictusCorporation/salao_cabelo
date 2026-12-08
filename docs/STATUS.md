@@ -1,4 +1,10 @@
-# Situação — 7 de dezembro de 2026 — v0.10
+# Situação — 7 de dezembro de 2026 — v0.11
+
+## Atendimento OpenAI e link de agendamento — v0.11.0
+
+Conector Responses com ferramentas de catálogo, disponibilidade, link e atendimento humano; fila persistente do webhook Meta, limites de uso e bloqueio de reenvio ambíguo. Link pessoal de uso único (20 min), sessão restrita de reserva (30 min), preço/duração do servidor e confirmação pelo cliente. Uso interno bloqueia links antigos e novos. SAIR revoga acessos; VOLTAR precisa vir do cliente. Schema 7 aditivo.
+
+134 testes aprovados. Chave OpenAI criada com fluxo seguro e salva somente no .env local aprovado, fora do Git. Chamadas reais de texto e função de catálogo passaram com gpt-6-luna, sem dados de clientes. UI e confirmação de reserva conferidas em 390 px no banco de demonstração, sem mensagem Meta. A chave também foi provisionada no ambiente privado da VPS após autorização específica. Número e conexão WhatsApp continuam pendentes. Guia: [ATENDIMENTO-IA.md](ATENDIMENTO-IA.md).
 
 ## Emissão direta — v0.10.0
 

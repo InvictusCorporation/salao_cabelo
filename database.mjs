@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import { seed } from './domain.mjs';
 import {migrateCommerce} from './commerce-schema.mjs';
 import {migrateFiscal} from './fiscal-schema.mjs';
+import {migrateReception} from './booking.mjs';
 import {clientAccessMode} from './client-access.mjs';
 
 export function openDatabase(filename) {
@@ -55,6 +56,7 @@ export function openDatabase(filename) {
     `);
   migrateCommerce(db);
   migrateFiscal(db);
+  migrateReception(db);
   if (!db.prepare('SELECT id FROM businesses WHERE id=?').get('main')) {
     db.prepare('INSERT INTO businesses(id,data) VALUES(?,?)').run('main', JSON.stringify({ ...seed().business, timezone: 'America/Fortaleza' }));
   }

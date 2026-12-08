@@ -1,4 +1,4 @@
-# Invictus Beauty — v0.10.0
+# Invictus Beauty — v0.11.0
 
 Aplicativo web para barbearias e salões da Invictus Systems, com autenticação de administrador, profissional e cliente, API e banco SQLite persistente no servidor.
 
@@ -9,6 +9,8 @@ Interface escura e dourada com produtos e estoque, vendas e recebimentos, abertu
 Em **Configurações → Acesso dos clientes**, escolha uso interno (ERP para a equipe) ou autoatendimento. O modo interno bloqueia o portal de clientes e encerra suas sessões, preservando cadastros e agendamentos. WhatsApp continua independente. Guia: [docs/MODO-DE-USO.md](docs/MODO-DE-USO.md).
 
 **Notas fiscais** permite configurar emitente e cidade por salão, classificar itens e gerar NFS-e de serviços e NF-e de produtos a partir do caixa. Conexão direta com certificado A1 próprio por salão para NFS-e nacional e NF-e SEFAZ, inicialmente desativada em homologação. Configurável para MEI, Simples Nacional, lucro presumido e lucro real. Ativação exige cadastro fiscal, tributação e homologação real; prefeitura com emissor próprio requer adaptador específico. Guia: [docs/FISCAL-DIRETO.md](docs/FISCAL-DIRETO.md). Guia: [docs/FISCAL.md](docs/FISCAL.md).
+
+**Atendimento IA** integra a OpenAI ao webhook oficial do WhatsApp, consulta serviços/horários, encaminha para a equipe e envia link pessoal para confirmar no navegador, sem instalar aplicativo. Painel administrativo, limites e acesso temporário por cliente. A conexão real do número Meta continua pendente. Guia: [docs/ATENDIMENTO-IA.md](docs/ATENDIMENTO-IA.md).
 
 ## Acesso na VPS
 

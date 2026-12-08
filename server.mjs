@@ -15,14 +15,19 @@ import {inspectRecovery,completeAdminRecovery} from './recovery.mjs';
 import {commerceCommand,readCommerce,assertUnsettled} from './commerce.mjs';
 import {readReports} from './reports.mjs';
 import {createFiscal} from './fiscal.mjs';
+import {createBooking} from './booking.mjs';
+import {createReception} from './reception.mjs';
 import {clientSelfServiceEnabled,requireClientSelfService,requireUserAccess} from './client-access.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.jpg':'image/jpeg'};
-const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/commerce-ui.js','/commerce.css','/reports-ui.js','/report-csv.mjs','/reports.css','/fiscal-ui.js','/fiscal.css','/assets/barbershop-hero.jpg']);
+const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/commerce-ui.js','/commerce.css','/reports-ui.js','/report-csv.mjs','/reports.css','/fiscal-ui.js','/fiscal.css','/booking.html','/booking.js','/booking.css','/reception-ui.js','/assets/barbershop-hero.jpg']);
 const own=(u,a)=>u.role==='admin'||(u.role==='professional'?a.professionalId===u.professional_id:a.clientId===u.client_id);
-export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secureCookies=false,whatsapp:waOptions={},fiscal:fiscalOptions={},startWorkers=false,publicOrigin=process.env.PUBLIC_ORIGIN||''}={}){
+export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secureCookies=false,whatsapp:waOptions={},fiscal:fiscalOptions={},reception:receptionOptions={},startWorkers=false,publicOrigin=process.env.PUBLIC_ORIGIN||''}={}){
  const db=openDatabase(dbPath);
- const whatsapp=createWhatsApp(db,waOptions);
+ let reception;
+ const whatsapp=createWhatsApp(db,{...waOptions,onMessage:message=>reception?.receive(message)});
+ const booking=createBooking(db,{origin:publicOrigin,enqueueBooking:(...args)=>whatsapp.enqueueBooking(...args)});
+ reception=createReception(db,{booking,whatsapp,...receptionOptions});
  const fiscal=createFiscal(db,fiscalOptions);
  let publicUrl=null;if(publicOrigin){publicUrl=new URL(publicOrigin);if(publicUrl.protocol!=='https:'||publicUrl.username||publicUrl.password||publicUrl.pathname!=='/'||publicUrl.search||publicUrl.hash)throw Error('PUBLIC_ORIGIN deve ser uma origem HTTPS, sem caminho.');}
  const cookie=(res,token,maxAge=43200)=>res.setHeader('Set-Cookie','invictus_session='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+maxAge+(secureCookies?'; Secure':''));
@@ -54,6 +59,9 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
    if(req.headers.origin!==expected)fail('Origem da requisição não autorizada.',403);
    if(!req.headers['content-type']?.startsWith('application/json'))fail('Envie JSON.',415);
   }
+  if(route==='/api/booking/landing'&&method==='GET'){send(res,200,reception.landing(text(url.searchParams.get('salon')||'main','salão',80)));return;}
+  if(route==='/api/booking/exchange'&&method==='POST'){if(!rateLimit(db,'booking-exchange:'+req.socket.remoteAddress,30))fail('Muitas tentativas. Aguarde.',429);const input=await body(req),result=booking.exchange(input.token);res.setHeader('Set-Cookie','invictus_booking='+result.session+'; Path=/; HttpOnly; SameSite=Strict; Max-Age=1800'+(secureCookies?'; Secure':''));send(res,200,{csrf:result.csrf});return;}
+  if(route.startsWith('/api/booking/')){const guest=booking.session(req);if(write&&req.headers['x-csrf-token']!==guest.csrf)fail('Reabra o link para atualizar seu acesso.',403);if(route==='/api/booking/catalog'&&method==='GET'){send(res,200,booking.catalog(guest));return;}if(route==='/api/booking/slots'&&method==='GET'){send(res,200,{slots:booking.availability(guest,Object.fromEntries(url.searchParams))});return;}if(route==='/api/booking/appointments'&&method==='POST'){if(!rateLimit(db,'booking-write:'+guest.hash,20))fail('Muitas tentativas.',429);send(res,200,booking.book(guest,await body(req)));return;}fail('Recurso não encontrado.',404);}
   if(route==='/api/auth/status'&&method==='GET'){
    const u=getSession(db,req),enabled=clientSelfServiceEnabled(db);
    send(res,200,{needsSetup:!db.prepare('SELECT id FROM users LIMIT 1').get(),authenticated:Boolean(u&&(u.role!=='client'||clientSelfServiceEnabled(db,u.business_id))),clientSelfService:enabled});return;
@@ -111,6 +119,9 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
   }
   if(user.must_change)fail('Altere sua senha temporária antes de continuar.',403);
   if(route==='/api/state'&&method==='GET'){send(res,200,scopedState(user));return;}
+  if(route==='/api/reception'&&method==='GET'){admin(user);send(res,200,reception.status(user));return;}
+  if(route==='/api/reception'&&method==='PUT'){admin(user);send(res,200,reception.configure(user,await body(req)));return;}
+  if(route==='/api/reception/conversation'&&method==='POST'){admin(user);send(res,200,reception.conversation(user,await body(req)));return;}
   if(route==='/api/fiscal'&&method==='GET'){admin(user);send(res,200,fiscal.read(user));return;}
   if(route==='/api/fiscal/file'&&method==='GET'){admin(user);const id=text(url.searchParams.get('id'),'documento',80),kind=text(url.searchParams.get('kind'),'arquivo',10),file=fiscal.download(user,id,kind);res.writeHead(200,{'Content-Type':file.mime,'Content-Disposition':'attachment; filename="nota-'+id.replace(/[^a-zA-Z0-9-]/g,'')+'.'+kind+'"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(file.content);return;}
   if(route==='/api/fiscal/document'&&method==='GET'){admin(user);send(res,200,fiscal.detail(user,text(url.searchParams.get('id'),'documento',80)));return;}
@@ -227,7 +238,7 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
     }send(res,405,{error:'Método não permitido.'});return;
    }
    if(url.pathname.startsWith('/api/')){await api(req,res,url);return;}
-   const file=url.pathname==='/'?'/index.html':url.pathname;
+   const file=url.pathname==='/'?'/index.html':url.pathname==='/agendar'?'/booking.html':url.pathname;
    if(!allowed.has(file)||!['GET','HEAD'].includes(req.method)){send(res,404,{error:'Não encontrado.'});return;}
    const content=await readFile(path.join(root,file));res.writeHead(200,{'Content-Type':types[path.extname(file)]});res.end(req.method==='HEAD'?undefined:content);
   }catch(error){
@@ -236,13 +247,13 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
    send(res,status,{error:conflict?'Este horário já está ocupado. Escolha outro horário.':status===500?'Não foi possível concluir a operação. Tente novamente.':error.message,...(error.publicCode==='CLIENT_ACCESS_DISABLED'?{code:error.publicCode}:{})});
   }
  });
- if(startWorkers)whatsapp.start();
- server.on('close',()=>whatsapp.stop().catch(()=>{}));
- return {server,db,whatsapp};
+ if(startWorkers){whatsapp.start();reception.start();}
+ server.on('close',()=>{whatsapp.stop().catch(()=>{});reception.stop().catch(()=>{});});
+ return {server,db,whatsapp,reception,booking};
 }
 if(process.argv[1]&&pathToFileURL(path.resolve(process.argv[1])).href===import.meta.url){
  if(existsSync(path.join(root,'.env')))loadEnvFile(path.join(root,'.env'));
- const {server,db,whatsapp}=createApp({dbPath:process.env.DB_PATH||path.join(root,'data','invictus.sqlite'),secureCookies:process.env.COOKIE_SECURE==='1',startWorkers:true});
+ const {server,db,whatsapp,reception}=createApp({dbPath:process.env.DB_PATH||path.join(root,'data','invictus.sqlite'),secureCookies:process.env.COOKIE_SECURE==='1',startWorkers:true});
  server.listen(Number(process.env.PORT)||4173,'127.0.0.1',()=>console.log('Invictus Beauty: http://127.0.0.1:'+server.address().port));
- for(const signal of ['SIGINT','SIGTERM'])process.on(signal,async()=>{await whatsapp.stop();server.close(()=>{db.close();process.exit(0);});});
+ for(const signal of ['SIGINT','SIGTERM'])process.on(signal,async()=>{await reception.stop();await whatsapp.stop();server.close(()=>{db.close();process.exit(0);});});
 }

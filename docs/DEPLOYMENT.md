@@ -1,5 +1,13 @@
 # VPS — publicação em 11 de novembro de 2026
 
+## Atendimento OpenAI e agendamento por link — 7 de dezembro de 2026 — v0.11.0
+
+Publicados a central Atendimento IA, ferramentas de catálogo/disponibilidade/link/humano, fila do webhook Meta e portal /agendar. Modelo gpt-6-luna validado com texto e function calling reais sem dados de clientes. Chave criada no fluxo seguro OpenAI, ignorada pelo Git e, após autorização específica do usuário, instalada no EnvironmentFile privado da VPS; a cópia temporária foi removida. Chamada curta à OpenAI na VPS retornou 200/completed.
+
+134 testes passaram no runtime exclusivo do salão. Migração aditiva v6 → v7 ensaiada em cópia consistente e conferida após ativação: hash das tabelas/colunas existentes preservado. Banco salvo pelo serviço de backup com success; código anterior em `/var/backups/invictus-beauty/code-before-reception-20261207.tar.gz`. Somente serviços do salão reiniciados; os PIDs dos demais serviços permaneceram iguais.
+
+Pacote de código SHA-256 `973b3f48b21bab64b69960272a9493c952b34de9fd883b18abd08c63d1737038`, sem .env, banco local ou credenciais. Portal e confirmação conferidos em 390 px com dados fictícios apenas no banco local; nenhuma mensagem real enviada à Meta. Atendimento permanece desativado, aguardando número e credenciais oficiais Meta. Guia e limites em [ATENDIMENTO-IA.md](ATENDIMENTO-IA.md).
+
 ## Emissão direta — 7 de dezembro de 2026 — v0.10.0
 
 Publicados os conectores diretos SEFIN nacional e SEFAZ, com certificado por salão em cofre criptografado e regimes MEI/Simples/presumido/real configuráveis. Nenhum certificado de cliente cadastrado e nenhuma emissão real. 126 testes aprovados no runtime exclusivo, dependências instaladas somente na pasta do salão pelo lockfile, sem scripts de instalação, auditoria sem vulnerabilidades.

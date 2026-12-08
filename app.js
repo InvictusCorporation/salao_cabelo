@@ -3,6 +3,7 @@ import {birthdayClients,clientHistory} from './clients.mjs';
 import {createCommerceUI} from './commerce-ui.js';
 import {createReportsUI} from './reports-ui.js';
 import {createFiscalUI} from './fiscal-ui.js';
+import {createReceptionUI} from './reception-ui.js';
 let birthdayMonth=localDate().slice(5,7);
 let state,commerce=null,session=null,csrf='',needsSetup=false,clientSelfService=true;
 let page='Visão geral',date=localDate(),filter='all',selectedClient;
@@ -40,8 +41,9 @@ async function update(mutate){
  const before=structuredClone(state);mutate();
  try{state=await api('/api/admin/state','PUT',state);clientSelfService=state.business.clientAccess!=='internal';render();}catch(error){state=before;throw error;}
 }
-const menus=[['Visão geral','overview'],['Agenda','calendar'],['Clientes','clients'],['Profissionais','pro'],['Serviços','scissors'],['Produtos','box'],['Caixa','cash'],['Comissões','coins'],['Relatórios','reports'],['Notas fiscais','reports'],['Fila de espera','wait'],['Notificações','bell'],['Configurações','settings']];
+const menus=[['Visão geral','overview'],['Agenda','calendar'],['Clientes','clients'],['Profissionais','pro'],['Serviços','scissors'],['Produtos','box'],['Caixa','cash'],['Comissões','coins'],['Relatórios','reports'],['Notas fiscais','reports'],['Fila de espera','wait'],['Notificações','bell'],['Atendimento IA','clients'],['Configurações','settings']];
 const commerceUI=createCommerceUI({getState:()=>state,getCommerce:()=>commerce,esc,icon,btn,field:(...args)=>field(...args),select:(...args)=>select(...args),money,empty,api,showModal,reload:loadLatest,close:()=>modal.close(),render,toast,navigate:value=>{page=value;render();window.scrollTo({top:0,behavior:'instant'});}});
+const receptionUI=createReceptionUI({api,esc,btn,field:(...a)=>field(...a),toast,isActive:()=>isAdmin()&&page==='Atendimento IA'});
 const fiscalUI=createFiscalUI({esc,icon,btn,field:(...a)=>field(...a),select:(...a)=>select(...a),api,money,showModal,getState:()=>state,getCommerce:()=>commerce,isActive:()=>isAdmin()&&page==='Notas fiscais',close:()=>modal.close(),toast});
 const reportsUI=createReportsUI({esc,icon,money,empty,localDate,api,userId:()=>session?.id,isActive:()=>isAdmin()&&page==='Relatórios'});
 function render(){
@@ -54,7 +56,7 @@ function render(){
  document.title='Invictus Beauty • '+page;bindPage();if(page==='Acessos')loadUsers();if(isAdmin()&&(page==='Agenda'||page==='Notificações'))loadWhatsApp();
 }
 function heading(){
- const descriptions={'Notas fiscais':'Documentos de serviços e produtos, com controle por estabelecimento.','Produtos':'Sua vitrine, seus preços e o estoque sempre em dia.','Caixa':'Cada entrada e saída, com clareza e controle.','Relatórios':'Seus resultados, com clareza em cada período.','Comissões':'Reconheça o talento. Acompanhe cada comissão.','Visão geral':'Uma visão do seu dia, para cuidar de cada detalhe.','Clientes':'Relacionamentos que vão além de um atendimento.','Profissionais':'Talento, especialidades e disponibilidade da sua equipe.','Serviços':'Cada cuidado, com seu tempo e seu valor.','Fila de espera':'Organize o interesse dos clientes em novos horários.','Notificações':'Acompanhe os envios e as respostas dos clientes.','Configurações':'Seu estabelecimento, do seu jeito.','Área do cliente':'Seus horários e cuidados em um só lugar.','Acessos':'Contas e perfis vinculados ao estabelecimento.'};
+ const descriptions={'Atendimento IA':'WhatsApp, atendimento virtual e agendamento por link.','Notas fiscais':'Documentos de serviços e produtos, com controle por estabelecimento.','Produtos':'Sua vitrine, seus preços e o estoque sempre em dia.','Caixa':'Cada entrada e saída, com clareza e controle.','Relatórios':'Seus resultados, com clareza em cada período.','Comissões':'Reconheça o talento. Acompanhe cada comissão.','Visão geral':'Uma visão do seu dia, para cuidar de cada detalhe.','Clientes':'Relacionamentos que vão além de um atendimento.','Profissionais':'Talento, especialidades e disponibilidade da sua equipe.','Serviços':'Cada cuidado, com seu tempo e seu valor.','Fila de espera':'Organize o interesse dos clientes em novos horários.','Notificações':'Acompanhe os envios e as respostas dos clientes.','Configurações':'Seu estabelecimento, do seu jeito.','Área do cliente':'Seus horários e cuidados em um só lugar.','Acessos':'Contas e perfis vinculados ao estabelecimento.'};
  const subtitle=page==='Agenda'?new Date(date+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):descriptions[page];
  let actions=page==='Agenda'||page==='Visão geral'?btn(icon('plus')+' Novo agendamento','new-appointment','primary'):page==='Clientes'?btn(icon('plus')+' Novo cliente','new-client','primary'):page==='Profissionais'?btn(icon('plus')+' Novo profissional','new-pro','primary'):page==='Serviços'?btn(icon('plus')+' Novo serviço','new-service','primary'):page==='Fila de espera'?btn(icon('plus')+' Adicionar à fila','new-wait','primary'):page==='Área do cliente'?btn('Voltar à agenda','agenda')+btn(icon('plus')+' Agendar','new-appointment','primary'):'';
  if(!isAdmin())actions=session.role==='client'?btn(icon('plus')+' Agendar','new-appointment','primary'):btn('Informar ausência / retorno','own-status');
@@ -112,6 +114,7 @@ function notifications(){
  return '<section class="panel right-panel"><h2>'+icon('bell')+' WhatsApp do salão</h2><div id="wa-summary"><p class="subtle">Consultando conexão…</p></div><button class="btn full" data-page="Notificações">Central de mensagens</button></section>';
 }
 function pageContent(){
+ if(page==='Atendimento IA')return receptionUI.render();
  if(page==='Notas fiscais')return fiscalUI.render();
  if(page==='Relatórios')return reportsUI.render();
  if(['Produtos','Caixa','Comissões'].includes(page))return commerceUI.render(page);
@@ -202,6 +205,7 @@ function detail(id){
 function cancelDialog(id){showModal('Cancelar atendimento?','<p class="subtitle">O horário será liberado. Não haverá multa automática.</p><div class="dialog-actions">'+btn('Voltar','detail','','data-id="'+id+'"')+btn('Confirmar cancelamento','do-cancel','danger','data-id="'+id+'"')+'</div>');}
 function waitForm(){form('Adicionar à fila de espera',select('Cliente','clientId',state.clients,selectedClient,'required')+select('Serviço','serviceId',state.services,undefined,'required')+'<div class="field wide"><span class="form-hint">Este cadastro não cria reservas nem envia ofertas.</span></div>',async fd=>{if(!fd.get('clientId')||!fd.get('serviceId'))throw Error('Cadastre cliente e serviço primeiro.');await update(()=>state.waitlist.push({id:crypto.randomUUID(),clientId:fd.get('clientId'),serviceId:fd.get('serviceId')}));});}
 function bindPage(){
+ if(page==='Atendimento IA')receptionUI.bind();
  if(page==='Notas fiscais')fiscalUI.bind();
  if(page==='Relatórios')reportsUI.bind();
  document.querySelector('#birthday-month')?.addEventListener('change',e=>{birthdayMonth=e.target.value;render();});
@@ -220,6 +224,7 @@ document.addEventListener('click',async e=>{
  try{
  const nav=e.target.closest('[data-page]');if(nav){if(!visibleMenus().some(([name])=>name===nav.dataset.page))return;page=nav.dataset.page;if(page==='Visão geral')date=localDate();document.body.classList.remove('menu-open');render();window.scrollTo({top:0,behavior:'instant'});return;}
  const button=e.target.closest('[data-action]');if(!button)return;const d=button.dataset;
+ if(d.action.startsWith('reception-')){await receptionUI.action(d);return;}
  if(d.action.startsWith('fiscal-')){await fiscalUI.action(d.action.slice(7),d);return;}
  if(d.action.startsWith('commerce-')){await commerceUI.action(d.action.slice(9),d);return;}
  switch(d.action){

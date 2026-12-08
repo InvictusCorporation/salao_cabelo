@@ -10,7 +10,7 @@ export function whatsappConfig(env=process.env){
  return {token:env.WHATSAPP_ACCESS_TOKEN||'',phoneId:env.WHATSAPP_PHONE_NUMBER_ID||'',appSecret:env.WHATSAPP_APP_SECRET||'',verifyToken:env.WHATSAPP_VERIFY_TOKEN||'',version:env.WHATSAPP_GRAPH_VERSION||'',language:env.WHATSAPP_TEMPLATE_LANGUAGE||'pt_BR',
   templates:{booking:env.WHATSAPP_TEMPLATE_BOOKING||'',reminder:env.WHATSAPP_TEMPLATE_REMINDER||'',birthday:env.WHATSAPP_TEMPLATE_BIRTHDAY||''},birthdayEndpoint:env.WHATSAPP_BIRTHDAY_ENDPOINT||'messages',publicOrigin:env.PUBLIC_ORIGIN||''};
 }
-export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock=()=>Date.now()}={}){
+export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock=()=>Date.now(),onMessage=()=>{}}={}){
  let timer=null,active=null,stopped=false;
  const fingerprint=()=>hash([config.phoneId,config.appSecret,config.verifyToken].join('|'));
  function settings(businessId='main'){
@@ -18,7 +18,7 @@ export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock
   return {...defaults,...(row?JSON.parse(row.data):{})};
  }
  function status(businessId='main'){
-  const missing=[];
+  const missing=[];if(businessId!=='main')missing.push('WHATSAPP_CONNECTION_FOR_THIS_SALON');
   for(const [key,valid] of [['WHATSAPP_ACCESS_TOKEN',Boolean(config.token)],['WHATSAPP_PHONE_NUMBER_ID',/^\d+$/.test(config.phoneId)],['WHATSAPP_APP_SECRET',Boolean(config.appSecret)],['WHATSAPP_VERIFY_TOKEN',Boolean(config.verifyToken)],['WHATSAPP_GRAPH_VERSION',/^v\d+\.\d+$/.test(config.version)]])if(!valid)missing.push(key);
   for(const [kind,template] of Object.entries(config.templates))if(!/^[a-z0-9_]{1,512}$/.test(template))missing.push('WHATSAPP_TEMPLATE_'+kind.toUpperCase());
   if(!/^[a-z]{2,3}(_[A-Z]{2})?$/.test(config.language))missing.push('WHATSAPP_TEMPLATE_LANGUAGE');
@@ -130,6 +130,7 @@ export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock
      if(typeof message.id!=='string'||typeof message.from!=='string')continue;
      if(!db.prepare('INSERT OR IGNORE INTO whatsapp_inbound(id,received_at) VALUES(?,?)').run(message.id,clock()).changes)continue;
      const rawText=message.type==='text'?message.text?.body:'';
+     if(typeof rawText==='string'&&rawText.trim())onMessage({id:message.id,businessId:'main',phone:message.from,name:value.contacts?.find(c=>c.wa_id===message.from)?.profile?.name||'',text:rawText,timestamp:Number(message.timestamp)*1000});
      if(typeof rawText==='string'&&['SAIR','PARAR','STOP','CANCELAR MENSAGENS'].includes(rawText.trim().toUpperCase())){
       const s=readState(db,'main');
       for(const c of s.clients)if(c.whatsappNumber?.slice(1)===message.from){c.whatsappAppointments=false;c.whatsappBirthdays=false;c.whatsappConsentAt=new Date(clock()).toISOString();c.whatsappConsentSource='whatsapp-opt-out';db.prepare('UPDATE clients SET data=? WHERE id=? AND business_id=?').run(JSON.stringify(c),c.id,'main');audit(db,{id:'whatsapp',business_id:'main'},'whatsapp_opt_out',c.id);}
@@ -157,5 +158,10 @@ export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock
  function start(){if(timer)return;stopped=false;timer=setInterval(()=>tick().catch(()=>console.error('Falha no processamento do WhatsApp; consulte a central de notificações.')),30000);timer.unref();}
  async function stop(){stopped=true;if(timer)clearInterval(timer);timer=null;if(active)await active;}
  function retry(user,id){transaction(db,()=>{const row=db.prepare('SELECT * FROM whatsapp_outbox WHERE id=? AND business_id=?').get(id,user.business_id);if(!row||row.state!=='failed')throw Error('Somente falhas confirmadas podem ser reenviadas. Envios incertos exigem conferência no WhatsApp Manager.');if(!status(user.business_id).ready)throw Error('A conexão ainda não está pronta.');const reason=eligibility(row,clock());if(reason)throw Error(reason);db.prepare("UPDATE whatsapp_outbox SET state='queued',next_at=?,updated_at=?,attempts=0,error=NULL WHERE id=?").run(clock(),clock(),id);audit(db,user,'whatsapp_retry',id);});}
- return {status,settings,configure,enqueueBooking,schedule,tick,history,verification,handleWebhook,start,stop,actionPayload,retry};
+ async function sendService(businessId,phone,message,receivedAt){
+  if(businessId!=='main'||!status(businessId).ready||clock()-receivedAt>=86400000||receivedAt>clock()+300000||!/^\d{8,15}$/.test(phone)||typeof message!=='string'||message.length>4000)throw Object.assign(Error('Atendimento indisponível.'),{definite:true});
+  const r=await fetchImpl('https://graph.facebook.com/'+config.version+'/'+config.phoneId+'/messages',{method:'POST',headers:{Authorization:'Bearer '+config.token,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',recipient_type:'individual',to:phone,type:'text',text:{preview_url:false,body:message}}),signal:AbortSignal.timeout(12000)});
+  if(!r.ok)throw Object.assign(Error('WhatsApp não confirmou o envio.'),{definite:r.status>=400&&r.status<500});const data=await r.json();if(!data.messages?.[0]?.id)throw Error('Resposta WhatsApp incerta.');return {id:data.messages[0].id};
+ }
+ return {status,settings,configure,enqueueBooking,schedule,tick,history,verification,handleWebhook,start,stop,actionPayload,retry,sendService};
 }

@@ -20,7 +20,7 @@ import {createReception} from './reception.mjs';
 import {clientSelfServiceEnabled,requireClientSelfService,requireUserAccess} from './client-access.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.jpg':'image/jpeg'};
-const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/commerce-ui.js','/commerce.css','/reports-ui.js','/report-csv.mjs','/reports.css','/fiscal-ui.js','/fiscal.css','/booking.html','/booking.js','/booking.css','/reception-ui.js','/assets/barbershop-hero.jpg']);
+const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/commerce-ui.js','/commerce.css','/reports-ui.js','/report-csv.mjs','/reports.css','/fiscal-ui.js','/fiscal.css','/booking.html','/booking.js','/booking.css','/reception-ui.js','/birthday-ui.js','/birthday-campaign.mjs','/assets/barbershop-hero.jpg']);
 const own=(u,a)=>u.role==='admin'||(u.role==='professional'?a.professionalId===u.professional_id:a.clientId===u.client_id);
 export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secureCookies=false,whatsapp:waOptions={},fiscal:fiscalOptions={},reception:receptionOptions={},startWorkers=false,publicOrigin=process.env.PUBLIC_ORIGIN||''}={}){
  const db=openDatabase(dbPath);

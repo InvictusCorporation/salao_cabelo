@@ -66,3 +66,13 @@ Não há credenciais nas tabelas de configurações ou nas respostas da API. .en
 
 Parte da documentação direta de developers.facebook.com apresentou indisponibilidade/rate limit durante a consulta. A configuração e a validação de ponta a ponta na conta real ainda são necessárias.
 
+
+## Mensagem e benefício por salão — v0.11.1
+
+Em Notificações → Mensagem de aniversário, o administrador personaliza a mensagem da equipe e escolhe sem benefício, brinde/serviço, desconto percentual (até 100%) ou em reais (até R$ 10.000), além das condições. A prévia usa nome fictício. Mensagem: até 300 caracteres, brinde: 120 e condições: 120, em um parágrafo. Nome do cliente e do salão entram automaticamente. Os preços e o caixa não são alterados: a equipe confere e aplica o benefício combinado.
+
+Os campos ficam em whatsapp_settings por business_id, com auditoria. O planejamento privado birthdayBenefit de cada cliente continua interno. Mensagens novas preservam texto, oferta, destinatário e modelo na fila; mudanças valem para próximos enfileiramentos. Autorizações e aniversário são conferidos novamente no envio, com deduplicação por cliente/ano. Não há resgate automático, cupom nem controle de uso do benefício.
+
+Para envio personalizado, submeter o modelo MARKETING invictus_aniversario_personalizado proposto no JSON e configurar WHATSAPP_TEMPLATE_BIRTHDAY_CUSTOM com o nome aprovado. Quatro parâmetros de corpo, nesta ordem: cliente, salão, mensagem da equipe, oferta com condições. A aprovação depende da Meta e não é feita ao salvar o formulário. A proposta e seus exemplos precisam corresponder ao uso autorizado; não substituir o corpo fixo por texto livre fora do modelo. Sem esse parâmetro o texto pode ser salvo, mas aniversários personalizados não são enfileirados nem substituídos silenciosamente pelo modelo antigo. Instalações que nunca salvaram campanha conservam o modelo legado de duas variáveis.
+
+Referência consultada em 07/12/2026: [Meta — componentes e categorias dos modelos](https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/message_templates/).

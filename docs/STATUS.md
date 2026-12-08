@@ -1,4 +1,4 @@
-# Situação — 7 de dezembro de 2026 — v0.11
+# Situação — 7 de dezembro de 2026 — v0.11.1
 
 ## Atendimento OpenAI e link de agendamento — v0.11.0
 
@@ -120,3 +120,7 @@ Na entrega v0.2, o banco principal foi inicializado sem usuários para o primeir
 | Git | Repositório definido: https://github.com/InvictusCorporation/salao_cabelo. Banco, backups e credenciais excluídos do versionamento. |
 
 O escopo original em ESCOPO.md contém a situação histórica da entrega inicial. Este arquivo registra a situação atual.
+
+## Aniversário personalizado — v0.11.1
+
+Mensagem da equipe, brinde/serviço, desconto em reais ou percentual e condições por salão, com prévia e persistência. 137 testes aprovados, incluindo isolamento, validação, consentimento, deduplicação e preservação do texto enfileirado. Salvamento de brinde e desconto conferido no banco local; interface conferida em 390 px. Sem alteração de esquema, sem envio Meta real. Número e modelo personalizado aprovado ainda pendentes.

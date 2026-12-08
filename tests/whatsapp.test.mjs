@@ -6,6 +6,38 @@ import {seed,localDate} from '../domain.mjs';
 import {writeAppointment,readState} from '../database.mjs';
 import {whatsappConfig} from '../whatsapp.mjs';
 import {whatsappFields} from '../whatsapp-fields.mjs';
+import {defaultBirthdayCampaign,validateBirthdayCampaign,birthdayOffer} from '../birthday-campaign.mjs';
+
+test('campanha valida brindes, percentuais, valores e condições sem aceitar campos privados',()=>{
+ const campaign={...defaultBirthdayCampaign,offerType:'gift',gift:'Hidratação',conditions:'Válido neste mês',birthdayBenefit:'SEGREDO'};
+ assert.deepEqual(validateBirthdayCampaign(campaign),{message:campaign.message,offerType:'gift',gift:'Hidratação',discount:0,conditions:'Válido neste mês'});
+ assert.match(birthdayOffer(validateBirthdayCampaign({...campaign,offerType:'amount',discount:19.99})),/19,99/);
+ for(const input of [{...campaign,gift:''},{...campaign,offerType:'percent',discount:101},{...campaign,offerType:'amount',discount:-1},{...campaign,message:'a\nb'},{...campaign,message:''},{...campaign,discount:1.111}])assert.throws(()=>validateBirthdayCampaign(input));
+});
+
+test('campanha personalizada usa quatro variáveis, isola configurações e preserva mensagem enfileirada',async()=>{
+ const campaign={...defaultBirthdayCampaign,message:'Celebramos seu dia!',offerType:'percent',discount:15,conditions:'Válido neste mês'};
+ const f=fixture({config:{birthdayCampaignTemplate:'birthday_custom_test'},settings:{birthdays:true,birthdayCampaign:campaign}});
+ try{
+  const state=readState(f.db,'main');f.db.prepare('INSERT INTO businesses(id,data) VALUES(?,?)').run('other',JSON.stringify({...state.business,name:'Outro salão'}));
+  f.whatsapp.configure({id:'other-admin',business_id:'other'},{enabled:false,bookings:true,reminders:true,birthdays:true,birthdayHour:9,birthdayCampaign:{...defaultBirthdayCampaign,message:'Outro texto'}});
+  assert.equal(f.whatsapp.settings('main').birthdayCampaign.message,campaign.message);
+  f.whatsapp.schedule();assert.equal(rows(f).length,1);
+  f.whatsapp.configure(f.user,{enabled:true,bookings:true,reminders:false,birthdays:true,birthdayHour:9,birthdayCampaign:{...campaign,message:'Alterada depois de enfileirar'}});
+  await f.whatsapp.tick();assert.equal(f.requests.length,1);
+  const payload=f.requests[0].body;assert.equal(payload.template.name,'birthday_custom_test');
+  const params=payload.template.components[0].parameters;assert.equal(params.length,4);assert.equal(params[2].text,campaign.message);assert.match(params[3].text,/15%/);assert.match(params[3].text,/Válido neste mês/);assert(!JSON.stringify(payload).includes('SEGREDO'));
+  await f.whatsapp.tick();assert.equal(f.requests.length,1);
+ }finally{f.close();}
+});
+
+test('salva campanha sem conexão mas não substitui mensagem por modelo antigo nem envia sem consentimento',async()=>{
+ const campaign={...defaultBirthdayCampaign,offerType:'gift',gift:'Acabamento de presente'};
+ const f=fixture({settings:{birthdays:true,birthdayCampaign:campaign}});
+ try{await f.whatsapp.tick();assert.equal(rows(f).length,0);assert.equal(f.requests.length,0);assert.equal(f.whatsapp.status().birthdayCampaignReady,false);assert.equal(f.whatsapp.settings().birthdayCampaign.gift,campaign.gift);}finally{f.close();}
+ const g=fixture({config:{birthdayCampaignTemplate:'birthday_custom_test'},settings:{birthdays:true,birthdayCampaign:campaign}});
+ try{g.whatsapp.schedule();g.setClient({...g.client(),whatsappBirthdays:false});await g.whatsapp.tick();assert.equal(g.requests.length,0);assert.equal(rows(g)[0].state,'skipped');}finally{g.close();}
+});
 
 const today=localDate(),tomorrowDate=new Date(today+'T12:00:00-03:00');tomorrowDate.setDate(tomorrowDate.getDate()+1);const tomorrow=localDate(tomorrowDate);
 const config={token:'fake-token-never-sent',phoneId:'123456789',appSecret:'fake-app-secret',verifyToken:'fake-verify-token',version:'v99.0',language:'pt_BR',templates:{booking:'booking_test',reminder:'reminder_test',birthday:'birthday_test'},birthdayEndpoint:'messages',publicOrigin:'https://salon.example.test'};

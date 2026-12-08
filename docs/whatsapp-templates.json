@@ -109,5 +109,30 @@
         "text": "Para parar mensagens, responda SAIR."
       }
     ]
+  },
+  {
+    "name": "invictus_aniversario_personalizado",
+    "language": "pt_BR",
+    "category": "MARKETING",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Olá, {{1}}! A equipe do {{2}} deseja um feliz aniversário! Mensagem da equipe: {{3}} Seu benefício de aniversário: {{4}} Fale conosco para agendar e conferir os detalhes.",
+        "example": {
+          "body_text": [
+            [
+              "Maria",
+              "Studio Invictus",
+              "Que seu dia seja cheio de alegria e bons momentos!",
+              "Seu presente: hidratação. Condições: válido no mês do aniversário, mediante agendamento."
+            ]
+          ]
+        }
+      },
+      {
+        "type": "FOOTER",
+        "text": "Para parar mensagens, responda SAIR."
+      }
+    ]
   }
 ]

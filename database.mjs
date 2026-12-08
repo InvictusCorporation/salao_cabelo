@@ -7,6 +7,7 @@ import {migrateFiscal} from './fiscal-schema.mjs';
 import {migrateReception} from './booking.mjs';
 import {migrateWhatsAppConnections} from './whatsapp-connections.mjs';
 import {migrateWhatsAppEmbedded} from './whatsapp-embedded.mjs';
+import {migrateManualReception} from './reception-manual.mjs';
 import {migrateMarketing} from './marketing.mjs';
 import {migrateAdvancement} from './advancement.mjs';
 import {clientAccessMode} from './client-access.mjs';
@@ -65,6 +66,7 @@ export function openDatabase(filename) {
   migrateWhatsAppEmbedded(db);
   migrateAdvancement(db);
   migrateMarketing(db);
+  migrateManualReception(db);
   if (!db.prepare('SELECT id FROM businesses WHERE id=?').get('main')) {
     db.prepare('INSERT INTO businesses(id,data) VALUES(?,?)').run('main', JSON.stringify({ ...seed().business, timezone: 'America/Fortaleza' }));
   }

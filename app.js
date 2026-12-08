@@ -49,7 +49,7 @@ async function update(mutate){
 const menus=[['Visão geral','overview'],['Agenda','calendar'],['Clientes','clients'],['Profissionais','pro'],['Serviços','scissors'],['Produtos','box'],['Caixa','cash'],['Comissões','coins'],['Relatórios','reports'],['Notas fiscais','reports'],['Fila de espera','wait'],['Notificações','bell'],['Campanhas','bell'],['Atendimento IA','clients'],['Configurações','settings']];
 const commerceUI=createCommerceUI({getState:()=>state,getCommerce:()=>commerce,esc,icon,btn,field:(...args)=>field(...args),select:(...args)=>select(...args),money,empty,api,showModal,reload:loadLatest,close:()=>modal.close(),render,toast,navigate:value=>{page=value;render();window.scrollTo({top:0,behavior:'instant'});}});
 const whatsappConnectionUI=createWhatsAppConnectionUI({api,esc,field:(...a)=>field(...a),toast,reload:loadLatest,isActive:()=>isAdmin()&&page==='Configurações'});
-const receptionUI=createReceptionUI({api,esc,btn,field:(...a)=>field(...a),toast,isActive:()=>isAdmin()&&page==='Atendimento IA'});
+const receptionUI=createReceptionUI({userId:()=>session?.id,api,esc,btn,field:(...a)=>field(...a),toast,isActive:()=>isAdmin()&&page==='Atendimento IA'});
 const fiscalUI=createFiscalUI({esc,icon,btn,field:(...a)=>field(...a),select:(...a)=>select(...a),api,money,showModal,getState:()=>state,getCommerce:()=>commerce,isActive:()=>isAdmin()&&page==='Notas fiscais',close:()=>modal.close(),toast});
 const marketingUI=createMarketingUI({api,esc,getState:()=>state,isActive:()=>isAdmin()&&page==='Campanhas',toast});
 const reportsUI=createReportsUI({esc,icon,money,empty,localDate,api,userId:()=>session?.id,isActive:()=>isAdmin()&&page==='Relatórios'});

@@ -1,4 +1,4 @@
-# Situação — 8 de dezembro de 2026 — v0.17.0
+# Situação — 8 de dezembro de 2026 — v0.18.0
 
 ## Atendimento OpenAI e link de agendamento — v0.11.0
 
@@ -164,3 +164,9 @@ Publicação v0.16.0 conferida: 194 testes na VPS, schema 11, dados das 49 tabel
 O atendimento IA consulta o benefício exclusivo do remetente identificado pelo webhook Meta, reconhece respostas à mensagem de aniversário recente, informa condições e auxilia por catálogo/disponibilidade/link pessoal. Oferta individual tem prioridade; sem ela, usa a padrão do salão. Divergência entre oferta enviada e cadastro atual, identificação ambígua/inativa ou alteração durante a consulta encaminha à equipe. Não confirma elegibilidade, não resgata brinde, não aplica desconto e não cria reserva pela conversa. Uso interno continua bloqueando links. Sem schema novo, chave e modelo existentes mantidos.
 
 Publicação v0.17.0 conferida: 205 testes na VPS, dados das 49 tabelas preservados, schema 11, serviços próprios ativos e demais processos inalterados. Tela Atendimento IA confirma chave/modelo existentes, WhatsApp pendente e automação desativada. Sem mensagens reais.
+
+## Atendimento manual — v0.18.0
+
+Atendimento IA → Conversas dos clientes → Abrir conversa permite assumir, responder pelo WhatsApp e retomar explicitamente a IA. Novas mensagens continuam registradas durante a pausa e com IA global desligada. Requisições repetidas usam envio persistente idempotente; falhas incertas não repetem mensagens. A transição cancela respostas automáticas pendentes, inclusive as em processamento; mensagem já em envio não pode ser recolhida e bloqueia outra resposta até conciliação. SAIR bloqueia envio e retomada; VOLTAR não desfaz a pausa manual do operador. Janela de 24h e conexão do próprio salão validadas no servidor. Schema 12 adiciona tabela de mensagens manuais e manual_hold em reception_conversations. 219 testes aprovados localmente; fluxo visual desktop/390 px conferido com dados/WhatsApp fictícios.
+
+Publicação v0.18.0 conferida: 219 testes na VPS, schema 12 aditivo, campos das 49 tabelas anteriores preservados e nova tabela manual vazia. Serviços próprios ativos e demais processos inalterados. Painel publicado conferido sem conversas reais; WhatsApp e IA continuam desativados.

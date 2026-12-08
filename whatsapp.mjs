@@ -14,7 +14,7 @@ export function whatsappConfig(env=process.env){
  return {token:env.WHATSAPP_ACCESS_TOKEN||'',phoneId:env.WHATSAPP_PHONE_NUMBER_ID||'',appSecret:env.WHATSAPP_APP_SECRET||'',verifyToken:env.WHATSAPP_VERIFY_TOKEN||'',version:env.WHATSAPP_GRAPH_VERSION||'',language:env.WHATSAPP_TEMPLATE_LANGUAGE||'pt_BR',
   templates:{booking:env.WHATSAPP_TEMPLATE_BOOKING||'',reminder:env.WHATSAPP_TEMPLATE_REMINDER||'',birthday:env.WHATSAPP_TEMPLATE_BIRTHDAY||'',advance:env.WHATSAPP_TEMPLATE_ADVANCE||'',marketing:env.WHATSAPP_TEMPLATE_MARKETING||'',marketingImage:env.WHATSAPP_TEMPLATE_MARKETING_IMAGE||''},birthdayCampaignTemplate:env.WHATSAPP_TEMPLATE_BIRTHDAY_CUSTOM||'',birthdayEndpoint:env.WHATSAPP_BIRTHDAY_ENDPOINT||'messages',publicOrigin:env.PUBLIC_ORIGIN||''};
 }
-export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock=()=>Date.now(),onMessage=()=>{},env=process.env}={}){
+export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock=()=>Date.now(),onMessage=()=>{},onReceipt=()=>{},env=process.env}={}){
  let timer=null,active=null,stopped=false;
  const connections=createWhatsAppConnections(db,{config,env,fetchImpl,clock});
  const advancement=createAdvancement(db,{settings,ready:b=>status(b).ready,templateReady:b=>templateReady(b,'advance'),getConfig:b=>connections.load(b).config,connectionKey:b=>connections.load(b).key,fetchImpl,clock,enqueueBooking,sendService,isStopped:()=>stopped});
@@ -101,6 +101,7 @@ export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock
   return {messaging_product:'whatsapp',recipient_type:'individual',to:row.recipient,type:'template',template:{name:campaign?.template||config.templates[row.kind],language:{code:config.language},components}};
  }
  function applyReceipt(receipt,businessId){
+  onReceipt(businessId,receipt);
   advancement.receipt(businessId,receipt);
   marketing.receipt(businessId,receipt);
   const row=db.prepare('SELECT * FROM whatsapp_outbox WHERE provider_id=? AND recipient=? AND business_id=?').get(receipt.provider_id,receipt.recipient,businessId);if(!row)return;

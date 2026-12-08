@@ -1,4 +1,6 @@
-# Conexão do WhatsApp por salão — v0.12.0
+# Conexão do WhatsApp por salão — alternativa manual
+
+A partir da v0.13.0, a opção principal é Conectar meu WhatsApp, com autorização da Meta e confirmação no celular. Consulte [WHATSAPP-SIMPLIFICADO.md](WHATSAPP-SIMPLIFICADO.md). Este guia descreve a alternativa manual, mantida em Configuração avançada; a exigência de aplicativo Meta próprio por salão abaixo aplica-se a essa alternativa. No fluxo simplificado, cada salão possui sua conta e número, e a Invictus fornece o aplicativo conector.
 
 O administrador encontra **Configurações → WhatsApp deste salão**. Pode conectar sua conta depois, sem editar código, reiniciar a aplicação ou solicitar que o operador coloque suas credenciais em variáveis do servidor. O sistema continua funcionando sem WhatsApp. Nenhuma conta real foi conectada nesta entrega.
 

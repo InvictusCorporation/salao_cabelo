@@ -1,4 +1,4 @@
-# Situação — 7 de dezembro de 2026 — v0.12.0
+# Situação — 8 de dezembro de 2026 — v0.13.0
 
 ## Atendimento OpenAI e link de agendamento — v0.11.0
 
@@ -130,3 +130,9 @@ Mensagem da equipe, brinde/serviço, desconto em reais ou percentual e condiçõ
 Configurações inclui conta Cloud API, credenciais em cofre AES-256-GCM, callback exclusivo, token de verificação de uso visual único, consulta do número e modelos aprovados, e desconexão. Schema 8 aditivo; conexões, envios, recibos, mensagens recebidas e atendimento IA têm escopo por salão. Trocar a conexão pausa automações e invalida filas e links anteriores apenas do titular. Interface desktop e 390 px conferida com dados e transporte fictícios, sem conexão Meta real. Testes de isolamento, permissões, migração e corridas de troca de credenciais incluídos.
 
 Validação da v0.12.0: 147 testes aprovados localmente e na VPS. Cofre instalado no ambiente privado; migração preservou os dados anteriores. A configuração publicada permanece sem conta WhatsApp conectada.
+
+## Conexão simplificada — v0.13.0
+
+Embedded Signup v4 / Coexistência com botão na interface, troca imediata de código por token no servidor, validação do titular do número, webhook central com roteamento por salão, sincronização controlada e pausa da IA após resposta manual no celular. Schema 9 aditivo. 160 testes aprovados, incluindo duas contas isoladas, replay, sessão, origem, expiração, cancelamento, retomada e falhas incertas. Interface e confirmação simulada conferidas em desktop e 390 px, sem comunicação real com Meta. Aplicativo e configuração de produção da Invictus ainda precisam ser informados/liberados; nenhum número real conectado.
+
+Publicação da v0.13.0 conferida na VPS: schema 9, dados anteriores preservados, serviços próprios ativos e demais serviços sem mudanças. Nenhum número conectado. O botão aguarda aplicativo/configuração Meta da Invictus, ausentes no ambiente privado, com liberação desativada.

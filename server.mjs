@@ -17,10 +17,11 @@ import {readReports} from './reports.mjs';
 import {createFiscal} from './fiscal.mjs';
 import {createBooking} from './booking.mjs';
 import {createReception} from './reception.mjs';
+import {createWhatsAppEmbedded} from './whatsapp-embedded.mjs';
 import {clientSelfServiceEnabled,requireClientSelfService,requireUserAccess} from './client-access.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.jpg':'image/jpeg'};
-const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/commerce-ui.js','/commerce.css','/reports-ui.js','/report-csv.mjs','/reports.css','/fiscal-ui.js','/fiscal.css','/booking.html','/booking.js','/booking.css','/reception-ui.js','/whatsapp-connection-ui.js','/whatsapp-template-guide.mjs','/birthday-ui.js','/birthday-campaign.mjs','/assets/barbershop-hero.jpg']);
+const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/commerce-ui.js','/commerce.css','/reports-ui.js','/report-csv.mjs','/reports.css','/fiscal-ui.js','/fiscal.css','/booking.html','/booking.js','/booking.css','/reception-ui.js','/whatsapp-connection-ui.js','/whatsapp-signup-ui.js','/whatsapp-template-guide.mjs','/birthday-ui.js','/birthday-campaign.mjs','/assets/barbershop-hero.jpg']);
 const own=(u,a)=>u.role==='admin'||(u.role==='professional'?a.professionalId===u.professional_id:a.clientId===u.client_id);
 export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secureCookies=false,whatsapp:waOptions={},fiscal:fiscalOptions={},reception:receptionOptions={},startWorkers=false,publicOrigin=process.env.PUBLIC_ORIGIN||''}={}){
  const db=openDatabase(dbPath);
@@ -29,9 +30,10 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
  const booking=createBooking(db,{origin:publicOrigin,enqueueBooking:(...args)=>whatsapp.enqueueBooking(...args)});
  reception=createReception(db,{booking,whatsapp,...receptionOptions});
  const fiscal=createFiscal(db,fiscalOptions);
+ const embedded=createWhatsAppEmbedded(db,{whatsapp,env:waOptions.env||process.env,fetchImpl:waOptions.fetchImpl||fetch,clock:waOptions.clock||(()=>Date.now())});
  let publicUrl=null;if(publicOrigin){publicUrl=new URL(publicOrigin);if(publicUrl.protocol!=='https:'||publicUrl.username||publicUrl.password||publicUrl.pathname!=='/'||publicUrl.search||publicUrl.hash)throw Error('PUBLIC_ORIGIN deve ser uma origem HTTPS, sem caminho.');}
  const cookie=(res,token,maxAge=43200)=>res.setHeader('Set-Cookie','invictus_session='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+maxAge+(secureCookies?'; Secure':''));
- const send=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));};
+ const send=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
  const admin=u=>{if(u.role!=='admin')fail('Acesso exclusivo do administrador.',403);};
  function scopedState(u){
   const s=readState(db,u.business_id);
@@ -142,7 +144,8 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
   if(/^\/api\/commerce\/[a-z-]+$/.test(route)&&method==='POST'){
    admin(user);const input=await body(req);send(res,200,commerceCommand(db,user,route.split('/').pop(),input));return;
   }
-  if(route==='/api/whatsapp/connection'&&method==='GET'){admin(user);send(res,200,whatsapp.status(user.business_id));return;}
+  if(/^\/api\/whatsapp\/embedded\/(start|exchange|finish|cancel|resume)$/.test(route)&&method==='POST'){admin(user);const action=route.split('/').pop();if(!rateLimit(db,'wa-signup:'+action+':'+user.id,15))fail('Muitas tentativas de conexão. Aguarde.',429);const input=await body(req);const result=action==='start'?embedded.start(user):action==='exchange'?await embedded.exchange(user,input):action==='finish'?await embedded.finish(user,input):action==='resume'?await embedded.resume(user,input.version):embedded.cancel(user,input);send(res,200,result);return;}
+  if(route==='/api/whatsapp/connection'&&method==='GET'){admin(user);send(res,200,{...whatsapp.status(user.business_id),signup:embedded.status(user)});return;}
   if(route==='/api/whatsapp/connection'&&method==='PUT'){admin(user);if(!rateLimit(db,'wa-connect:'+user.id,20))fail('Muitas alterações. Aguarde.',429);send(res,200,whatsapp.connections.save(user,await body(req)));return;}
   if(route==='/api/whatsapp/connection/check'&&method==='POST'){admin(user);if(!rateLimit(db,'wa-check:'+user.id,10))fail('Muitas verificações. Aguarde.',429);const input=await body(req);send(res,200,await whatsapp.connections.check(user,input.version));return;}
   if(route==='/api/whatsapp/connection'&&method==='DELETE'){admin(user);const input=await body(req);send(res,200,whatsapp.connections.disconnect(user,input.version));return;}
@@ -233,12 +236,12 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
   res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
   try{
    const url=new URL(req.url,'http://localhost');
-   if(/^\/webhooks\/whatsapp(?:\/[a-f0-9-]{36})?$/.test(url.pathname)){
+   if(/^\/webhooks\/whatsapp(?:\/(?:[a-f0-9-]{36}|embedded))?$/.test(url.pathname)){
     const connectionId=url.pathname.split('/')[3];
-    if(req.method==='GET'){const challenge=whatsapp.verification(url.searchParams,connectionId);if(challenge===null){send(res,403,{error:'Verificação recusada.'});return;}res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'});res.end(challenge);return;}
+    if(req.method==='GET'){const challenge=connectionId==='embedded'?embedded.verification(url.searchParams):whatsapp.verification(url.searchParams,connectionId);if(challenge===null){send(res,403,{error:'Verificação recusada.'});return;}res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'});res.end(challenge);return;}
     if(req.method==='POST'){
-     const chunks=[];let bytes=0;for await(const chunk of req){bytes+=chunk.length;if(bytes>1048576)fail('Payload muito grande.',413);chunks.push(chunk);}
-     let valid;try{valid=whatsapp.handleWebhook(Buffer.concat(chunks),req.headers['x-hub-signature-256'],connectionId);}catch(error){if(error instanceof SyntaxError)fail('JSON inválido.');throw error;}
+     const chunks=[];let bytes=0;for await(const chunk of req){bytes+=chunk.length;if(bytes>(connectionId==='embedded'?4194304:1048576))fail('Payload muito grande.',413);chunks.push(chunk);}
+     let valid;try{valid=connectionId==='embedded'?embedded.handleWebhook(Buffer.concat(chunks),req.headers['x-hub-signature-256']):whatsapp.handleWebhook(Buffer.concat(chunks),req.headers['x-hub-signature-256'],connectionId);}catch(error){if(error instanceof SyntaxError)fail('JSON inválido.');throw error;}
      send(res,valid?200:403,valid?{ok:true}:{error:'Assinatura inválida.'});return;
     }send(res,405,{error:'Método não permitido.'});return;
    }
@@ -252,13 +255,13 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
    send(res,status,{error:conflict?'Este horário já está ocupado. Escolha outro horário.':status===500?'Não foi possível concluir a operação. Tente novamente.':error.message,...(error.publicCode==='CLIENT_ACCESS_DISABLED'?{code:error.publicCode}:{})});
   }
  });
- if(startWorkers){whatsapp.start();reception.start();}
- server.on('close',()=>{whatsapp.stop().catch(()=>{});reception.stop().catch(()=>{});});
- return {server,db,whatsapp,reception,booking};
+ if(startWorkers){whatsapp.start();reception.start();embedded.startWorker();}
+ server.on('close',()=>{embedded.stopWorker();whatsapp.stop().catch(()=>{});reception.stop().catch(()=>{});});
+ return {server,db,whatsapp,reception,booking,embedded};
 }
 if(process.argv[1]&&pathToFileURL(path.resolve(process.argv[1])).href===import.meta.url){
  if(existsSync(path.join(root,'.env')))loadEnvFile(path.join(root,'.env'));
- const {server,db,whatsapp,reception}=createApp({dbPath:process.env.DB_PATH||path.join(root,'data','invictus.sqlite'),secureCookies:process.env.COOKIE_SECURE==='1',startWorkers:true});
+ const {server,db,whatsapp,reception,embedded}=createApp({dbPath:process.env.DB_PATH||path.join(root,'data','invictus.sqlite'),secureCookies:process.env.COOKIE_SECURE==='1',startWorkers:true});
  server.listen(Number(process.env.PORT)||4173,'127.0.0.1',()=>console.log('Invictus Beauty: http://127.0.0.1:'+server.address().port));
- for(const signal of ['SIGINT','SIGTERM'])process.on(signal,async()=>{await reception.stop();await whatsapp.stop();server.close(()=>{db.close();process.exit(0);});});
+ for(const signal of ['SIGINT','SIGTERM'])process.on(signal,async()=>{embedded.stopWorker();await reception.stop();await whatsapp.stop();server.close(()=>{db.close();process.exit(0);});});
 }

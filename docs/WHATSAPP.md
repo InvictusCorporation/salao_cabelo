@@ -1,5 +1,9 @@
 # WhatsApp — integração
 
+## Conexão simplificada — v0.13.0
+
+O botão Conectar meu WhatsApp usa autorização oficial da Meta com Coexistência, sem copiar credenciais por salão. O fluxo precisa do aplicativo conector da Invictus configurado e liberado na Meta; até lá, fica pendente sem conexão real. Contas, números e tokens empresariais continuam isolados. Guia: [WHATSAPP-SIMPLIFICADO.md](WHATSAPP-SIMPLIFICADO.md).
+
 ## Conexão individual — v0.12.0
 
 A conexão agora é feita por administrador em Configurações → WhatsApp deste salão, sem editar código ou variáveis do servidor por conta. Consulte [CONEXAO-WHATSAPP.md](CONEXAO-WHATSAPP.md). As instruções de variáveis WHATSAPP_* abaixo permanecem apenas como referência do conector legado do salão main. Conexões salvas pela interface passam a ter prioridade e não compartilham credenciais.

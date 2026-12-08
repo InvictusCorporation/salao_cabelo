@@ -1,4 +1,10 @@
-# Situação — 7 de dezembro de 2026 — v0.8
+# Situação — 7 de dezembro de 2026 — v0.9
+
+## Módulo fiscal — v0.9.0
+
+NFS-e nacional/municipal e NF-e modelo 55 por venda recebida, com configuração fiscal e cidade por salão, classificação dos itens, referência estável, homologação/produção, consulta, cancelamento e arquivos. Migração aditiva schema 5. Emissão desativada por padrão, sem credenciais ou notas reais emitidas. Ativação depende de conta Focus NFe, credenciamento/certificado do emitente e parâmetros conferidos com a contabilidade.
+
+115 testes aprovados; 11 cenários fiscais novos com transporte simulado, sem emissão externa. Revisão visual desktop e 390 px, salvamento/persistência de município no banco local de teste. Guia e limites em [FISCAL.md](FISCAL.md).
 
 ## Modo de uso — v0.8.0
 

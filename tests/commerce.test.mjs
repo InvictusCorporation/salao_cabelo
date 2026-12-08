@@ -48,7 +48,7 @@ test('módulos exigem administrador, sessão e CSRF e não vazam pelo estado com
  for(const route of ['/commerce.mjs','/commerce-schema.mjs'])assert.equal((await request(route)).status,404);
 });
 test('migração é aditiva e mantém clientes, reservas e usuários ao abrir outra conexão',()=>{
- assert.equal(app2.db.prepare('PRAGMA user_version').get().user_version,4);
+ assert.equal(app2.db.prepare('PRAGMA user_version').get().user_version,5);
  assert.equal(readState(app2.db,'main').appointments.length,5);assert.equal(readState(app2.db,'main').clients.length,6);
  assert.equal(app2.db.prepare('SELECT count(*) AS n FROM users').get().n,3);
 });
@@ -60,13 +60,13 @@ test('migração de banco v3 real preserva cadastros, senha e sessão existentes
  legacy.db.prepare("INSERT INTO sessions VALUES('preserved-session','legacy-admin','preserved-csrf',9999999999999)").run();
  const original=readState(legacy.db,'main');
  legacy.db.exec('DROP TRIGGER protect_settled_appointment');
- for(const table of ['commissions','commission_payouts','commission_rules','stock_movements','cash_movements','sale_items','sales','cash_sessions','products','commerce_requests'])legacy.db.exec('DROP TABLE '+table);
+ for(const table of ['fiscal_artifacts','fiscal_events','fiscal_requests','fiscal_documents','fiscal_sequences','fiscal_profiles','fiscal_settings','commissions','commission_payouts','commission_rules','stock_movements','cash_movements','sale_items','sales','cash_sessions','products','commerce_requests'])legacy.db.exec('DROP TABLE '+table);
  legacy.db.exec('PRAGMA user_version=3');legacy.db.close();
  const migrated=createApp({dbPath:file});try{
   assert.deepEqual(readState(migrated.db,'main'),original);
   assert.equal(migrated.db.prepare("SELECT password_hash FROM users WHERE id='legacy-admin'").get().password_hash,'preserved-hash');
   assert.equal(migrated.db.prepare('SELECT csrf FROM sessions').get().csrf,'preserved-csrf');
-  assert.equal(migrated.db.prepare('PRAGMA user_version').get().user_version,4);
+  assert.equal(migrated.db.prepare('PRAGMA user_version').get().user_version,5);
  }finally{migrated.db.close();}
 });
 test('produtos validam centavos inteiros, código único, estoque e versão concorrente',async()=>{

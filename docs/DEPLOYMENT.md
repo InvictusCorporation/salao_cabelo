@@ -1,5 +1,11 @@
 # VPS — publicação em 11 de novembro de 2026
 
+## Notas fiscais — 7 de dezembro de 2026 — v0.9.0
+
+Módulo administrativo de NFS-e nacional/municipal e NF-e modelo 55, inicialmente desativado em homologação. 115 testes passaram no runtime exclusivo da VPS. A migração aditiva v4 → v5 foi conferida primeiro em cópia consistente do banco de produção; o hash agregado das tabelas existentes foi preservado tanto na cópia quanto após a ativação. Nenhuma configuração fiscal ou documento real foi criado.
+
+Backup consistente executado com resultado success e código anterior salvo em `/var/backups/invictus-beauty/code-before-fiscal-20261207.tar.gz`. Pacote SHA-256: `60895a445fdbac1878bb7edbdc1fbd99af11537d69cc6e0c0f4f49ac9451e990`. Somente os serviços próprios do salão foram reiniciados e conferidos individualmente; PIDs dos demais serviços permaneceram iguais. Interface local conferida em desktop e 390 px, com persistência da cidade. Guia de ativação e limites em [FISCAL.md](FISCAL.md).
+
 ## Modo de uso — 7 de dezembro de 2026 — v0.8.0
 
 Publicada a opção administrativa entre uso interno e autoatendimento. Os 104 testes passaram no runtime exclusivo da VPS, incluindo 11 novos testes de acesso, revogação, isolamento e concorrência. O modo de produção foi conferido como autoatendimento e preservado; a escolha passa a ser feita pelo administrador em Configurações. Não houve migração ou mudança de esquema v4.

@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { seed } from './domain.mjs';
 import {migrateCommerce} from './commerce-schema.mjs';
+import {migrateFiscal} from './fiscal-schema.mjs';
 import {clientAccessMode} from './client-access.mjs';
 
 export function openDatabase(filename) {
@@ -53,6 +54,7 @@ export function openDatabase(filename) {
       password_fingerprint TEXT NOT NULL,expires_at INTEGER NOT NULL,used_at INTEGER);
     `);
   migrateCommerce(db);
+  migrateFiscal(db);
   if (!db.prepare('SELECT id FROM businesses WHERE id=?').get('main')) {
     db.prepare('INSERT INTO businesses(id,data) VALUES(?,?)').run('main', JSON.stringify({ ...seed().business, timezone: 'America/Fortaleza' }));
   }

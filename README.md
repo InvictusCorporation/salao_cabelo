@@ -1,4 +1,4 @@
-# Invictus Beauty — v0.8.0
+# Invictus Beauty — v0.9.0
 
 Aplicativo web para barbearias e salões da Invictus Systems, com autenticação de administrador, profissional e cliente, API e banco SQLite persistente no servidor.
 
@@ -7,6 +7,8 @@ Interface escura e dourada com produtos e estoque, vendas e recebimentos, abertu
 **Relatórios** reúne faturamento, vendas de produtos e comissões por período, com gráficos, filtros rápidos e exportação CSV. Regras de cálculo e uso: [docs/RELATORIOS.md](docs/RELATORIOS.md).
 
 Em **Configurações → Acesso dos clientes**, escolha uso interno (ERP para a equipe) ou autoatendimento. O modo interno bloqueia o portal de clientes e encerra suas sessões, preservando cadastros e agendamentos. WhatsApp continua independente. Guia: [docs/MODO-DE-USO.md](docs/MODO-DE-USO.md).
+
+**Notas fiscais** permite configurar emitente e cidade por salão, classificar itens e gerar NFS-e de serviços e NF-e de produtos a partir do caixa. Integração Focus NFe, inicialmente desativada em homologação. Ativação real depende de dados, credenciamento/certificado e tokens do provedor. Guia: [docs/FISCAL.md](docs/FISCAL.md).
 
 ## Acesso na VPS
 

@@ -14,14 +14,16 @@ import {createWhatsApp,appointmentFingerprint} from './whatsapp.mjs';
 import {inspectRecovery,completeAdminRecovery} from './recovery.mjs';
 import {commerceCommand,readCommerce,assertUnsettled} from './commerce.mjs';
 import {readReports} from './reports.mjs';
+import {createFiscal} from './fiscal.mjs';
 import {clientSelfServiceEnabled,requireClientSelfService,requireUserAccess} from './client-access.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.jpg':'image/jpeg'};
-const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/commerce-ui.js','/commerce.css','/reports-ui.js','/report-csv.mjs','/reports.css','/assets/barbershop-hero.jpg']);
+const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/commerce-ui.js','/commerce.css','/reports-ui.js','/report-csv.mjs','/reports.css','/fiscal-ui.js','/fiscal.css','/assets/barbershop-hero.jpg']);
 const own=(u,a)=>u.role==='admin'||(u.role==='professional'?a.professionalId===u.professional_id:a.clientId===u.client_id);
-export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secureCookies=false,whatsapp:waOptions={},startWorkers=false,publicOrigin=process.env.PUBLIC_ORIGIN||''}={}){
+export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secureCookies=false,whatsapp:waOptions={},fiscal:fiscalOptions={},startWorkers=false,publicOrigin=process.env.PUBLIC_ORIGIN||''}={}){
  const db=openDatabase(dbPath);
  const whatsapp=createWhatsApp(db,waOptions);
+ const fiscal=createFiscal(db,fiscalOptions);
  let publicUrl=null;if(publicOrigin){publicUrl=new URL(publicOrigin);if(publicUrl.protocol!=='https:'||publicUrl.username||publicUrl.password||publicUrl.pathname!=='/'||publicUrl.search||publicUrl.hash)throw Error('PUBLIC_ORIGIN deve ser uma origem HTTPS, sem caminho.');}
  const cookie=(res,token,maxAge=43200)=>res.setHeader('Set-Cookie','invictus_session='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+maxAge+(secureCookies?'; Secure':''));
  const send=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));};
@@ -109,6 +111,10 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
   }
   if(user.must_change)fail('Altere sua senha temporária antes de continuar.',403);
   if(route==='/api/state'&&method==='GET'){send(res,200,scopedState(user));return;}
+  if(route==='/api/fiscal'&&method==='GET'){admin(user);send(res,200,fiscal.read(user));return;}
+  if(route==='/api/fiscal/file'&&method==='GET'){admin(user);const id=text(url.searchParams.get('id'),'documento',80),kind=text(url.searchParams.get('kind'),'arquivo',10),file=fiscal.download(user,id,kind);res.writeHead(200,{'Content-Type':file.mime,'Content-Disposition':'attachment; filename="nota-'+id.replace(/[^a-zA-Z0-9-]/g,'')+'.'+kind+'"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(file.content);return;}
+  if(route==='/api/fiscal/document'&&method==='GET'){admin(user);send(res,200,fiscal.detail(user,text(url.searchParams.get('id'),'documento',80)));return;}
+  if(/^\/api\/fiscal\/[a-z-]+$/.test(route)&&method==='POST'){admin(user);send(res,200,await fiscal.command(user,route.split('/').pop(),await body(req)));return;}
   if(route==='/api/reports'&&method==='GET'){admin(user);send(res,200,readReports(db,user,url.searchParams.get('from'),url.searchParams.get('to')));return;}
   if(route==='/api/commerce'&&method==='GET'){admin(user);send(res,200,readCommerce(db,user));return;}
   if(route==='/api/commerce/pending'&&method==='GET'){

@@ -83,6 +83,7 @@ function execute(db,u,action,input){
  if(action==='sale-create')return createSale(db,u,input);
  if(action==='sale-refund'){
   const r=openRegister(db,businessId),s=row(db,'sales',businessId,input.id),reason=note(input.reason);
+  if(db.prepare("SELECT id FROM fiscal_documents WHERE business_id=? AND sale_id=? AND environment='production' AND status NOT IN ('draft','rejected','cancelled','void')").get(businessId,s.id))fail('A venda possui documento fiscal ativo ou incerto. Cancele ou consulte o documento fiscal antes do estorno.',409);
   if(s.status!=='completed')fail('Esta venda já foi estornada.',409);
   if(db.prepare("SELECT id FROM commissions WHERE sale_id=? AND business_id=? AND status='paid'").get(s.id,businessId))fail('A venda tem comissão já paga. O estorno precisa ser conciliado antes com o profissional.',409);
   movement(db,u,r,'refund',s.method,-s.total_cents,'Estorno: '+reason,s.id);

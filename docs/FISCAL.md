@@ -1,5 +1,7 @@
 # Notas fiscais — versão 0.9.0
 
+> A versão 0.10.0 acrescenta a conexão direta com certificado próprio, sem Focus. Este documento descreve o conector anterior, preservado para histórico. Consulte [FISCAL-DIRETO.md](FISCAL-DIRETO.md) para a nova opção.
+
 O menu **Notas fiscais** mantém o tema escuro e dourado e é exclusivo do administrador. **Configurações → Cidade, emitente e notas fiscais** leva ao mesmo módulo.
 
 ## O que está disponível

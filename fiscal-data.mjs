@@ -3,7 +3,7 @@ import {fail,text} from './validation.mjs';
 const ufs='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 export const fiscalHash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export const fiscalEnvKey=(businessId,environment)=>'FISCAL_FOCUS_'+(businessId==='main'?'MAIN':fiscalHash(businessId).slice(0,12).toUpperCase())+'_'+environment.toUpperCase();
-export const fiscalDefaults=()=>({enabled:false,environment:'homologation',productionApproved:false,reviewed:false,cnpj:'',legalName:'',tradeName:'',ie:'',im:'',cnae:'',crt:'',city:'',cityCode:'',uf:'',cep:'',street:'',number:'',district:'',nfseModel:'national',dpsSeries:1,dpsNext:1,nfeSeries:1,serviceExtra:{},productExtra:{}});
+export const fiscalDefaults=()=>({connector:'direct',taxRegime:'',nfeNext:1,enabled:false,environment:'homologation',productionApproved:false,reviewed:false,cnpj:'',legalName:'',tradeName:'',ie:'',im:'',cnae:'',crt:'',city:'',cityCode:'',uf:'',cep:'',street:'',number:'',district:'',nfseModel:'national',dpsSeries:1,dpsNext:1,nfeSeries:1,serviceExtra:{},productExtra:{}});
 const str=(v,label,max=100)=>text(v??'',label,max,false);
 const numeric=(n,label,min,max)=>{if(!Number.isSafeInteger(n)||n<min||n>max)fail('Informe '+label+' válido.');return n;};
 const code=(value,pattern,label)=>{if(value&&!pattern.test(value))fail('Informe '+label+' válido.');return value;};
@@ -14,6 +14,8 @@ export function fiscalExtra(value={}){
 }
 export function validateFiscalSettings(input){
  const c=fiscalDefaults();for(const key of ['enabled','productionApproved','reviewed']){if(typeof input[key]!=='boolean')fail('Opção fiscal inválida.');c[key]=input[key];}
+ c.connector=input.connector||'focus';if(!['focus','direct'].includes(c.connector))fail('Conector inválido.');c.taxRegime=input.taxRegime||'';if(!['','mei','simples','presumido','real'].includes(c.taxRegime))fail('Regime tributário inválido.');c.nfeNext=numeric(input.nfeNext??1,'próximo número NF-e',1,999999999);
+ if(c.connector==='direct'&&c.enabled&&!c.taxRegime)fail('Selecione o regime tributário do salão.');
  if(!['homologation','production'].includes(input.environment)||!['national','municipal'].includes(input.nfseModel))fail('Ambiente ou modelo fiscal inválido.');
  c.environment=input.environment;c.nfseModel=input.nfseModel;
  for(const k of ['legalName','tradeName','city','street','district'])c[k]=str(input[k],k,150);

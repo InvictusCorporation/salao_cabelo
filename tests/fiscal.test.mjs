@@ -10,7 +10,7 @@ import {focusRequest,focusArtifact,providerResult} from '../fiscal-provider.mjs'
 import {createApp} from '../server.mjs';
 const u={id:'admin',business_id:'main',role:'admin'};
 const recipient={name:'Cliente teste',document:'12345678901',city:'Fortaleza',cityCode:'2304400',uf:'CE',cep:'60000000',street:'Rua teste',number:'1',district:'Centro'};
-const config={...fiscalDefaults(),enabled:true,reviewed:true,cnpj:'12345678000190',legalName:'Salão teste',ie:'123456789',im:'123',cnae:'9602501',crt:'1',city:'Fortaleza',cityCode:'2304400',uf:'CE',cep:'60000000',street:'Rua teste',number:'2',district:'Centro'};
+const config={...fiscalDefaults(),connector:'focus',enabled:true,reviewed:true,cnpj:'12345678000190',legalName:'Salão teste',ie:'123456789',im:'123',cnae:'9602501',crt:'1',city:'Fortaleza',cityCode:'2304400',uf:'CE',cep:'60000000',street:'Rua teste',number:'2',district:'Centro'};
 function fixture(options={}){
  const db=openDatabase(':memory:'),s=seed();db.prepare("INSERT INTO users(id,business_id,name,email,password_hash,role) VALUES('admin','main','Admin','admin@test','test','admin')").run();for(const table of ['clients','services','professionals'])for(const i of s[table])db.prepare('INSERT INTO '+table+' VALUES(?,?,?)').run(i.id,'main',JSON.stringify(i));writeAppointment(db,'main',s.appointments[0]);
  const cmd=(action,input={})=>commerceCommand(db,u,action,{requestId:randomUUID(),...input});cmd('register-open',{openingCents:0});const p=cmd('product-save',{name:'Pomada',sku:'P1',priceCents:6000,costCents:1000,initialStock:10,minimum:1,active:true}).id;
@@ -23,7 +23,7 @@ function fixture(options={}){
  return {db,f,p,sale,calls,draft,cmd,set:r=>response=r};
 }
 test('fiscal nasce desativado em homologação, dados por salão e credenciais fora do banco',()=>{
- const db=openDatabase(':memory:');try{const f=createFiscal(db,{env:{FISCAL_FOCUS_MAIN_HOMOLOGATION:'never-return-this'}}),r=f.read(u);assert.equal(r.config.enabled,false);assert.equal(r.config.environment,'homologation');assert.equal(r.credentials.homologation.ready,true);assert.ok(!JSON.stringify(r).includes('never-return-this'));assert.notEqual(fiscalEnvKey('other','production'),fiscalEnvKey('main','production'));assert.throws(()=>f.read({...u,role:'client'}),/administrador/);assert.equal(db.prepare('PRAGMA user_version').get().user_version,5);}finally{db.close();}
+ const db=openDatabase(':memory:');try{const f=createFiscal(db,{env:{FISCAL_FOCUS_MAIN_HOMOLOGATION:'never-return-this'}}),r=f.read(u);assert.equal(r.config.enabled,false);assert.equal(r.config.environment,'homologation');assert.equal(r.credentials.homologation.ready,true);assert.ok(!JSON.stringify(r).includes('never-return-this'));assert.notEqual(fiscalEnvKey('other','production'),fiscalEnvKey('main','production'));assert.throws(()=>f.read({...u,role:'client'}),/administrador/);assert.equal(db.prepare('PRAGMA user_version').get().user_version,6);}finally{db.close();}
 });
 test('configurações validam cidade, códigos, JSON e versão concorrente',async()=>{
  const x=fixture();try{assert.throws(()=>validateFiscalSettings({...config,cityCode:'123'}),/IBGE/);assert.throws(()=>validateFiscalSettings({...config,environment:'production'}),/produção/);assert.throws(()=>fiscalExtra({token:'x'}),/credenciais/);assert.throws(()=>fiscalExtra(JSON.parse('{"__proto__":{}}')),/credenciais/);await assert.rejects(x.f.command(u,'settings',{version:0,config}),/Recarregue/);await assert.rejects(x.f.command(u,'profile',{kind:'product',entityId:x.p,version:0,profile:{}}),/Recarregue/);}finally{x.db.close();}

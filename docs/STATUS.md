@@ -1,4 +1,10 @@
-# Situação — 7 de dezembro de 2026 — v0.9
+# Situação — 7 de dezembro de 2026 — v0.10
+
+## Emissão direta — v0.10.0
+
+Conexão direta com SEFIN nacional (NFS-e) e SEFAZ (NF-e 55), assinatura XML, mTLS, validação XSD e certificado A1 por salão em cofre AES-256-GCM. MEI, Simples Nacional, lucro presumido e lucro real configuráveis, com tributação dos itens definida pela contabilidade. Schema 6 aditivo; documentos antigos mantêm o conector original.
+
+126 testes aprovados, incluindo 11 novos cenários com certificados locais e respostas simuladas. Nenhum certificado de cliente nem emissão real usados. Interface de conexão, quatro regimes e formulário A1 conferidos no ambiente local. Homologação real ainda pendente; adaptadores municipais dependem da cidade. Não há NFC-e, PDF fiscal local, contingência ou inutilização. Guia: [FISCAL-DIRETO.md](FISCAL-DIRETO.md).
 
 ## Módulo fiscal — v0.9.0
 

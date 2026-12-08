@@ -15,5 +15,10 @@ export function migrateFiscal(db){
  CREATE TABLE IF NOT EXISTS fiscal_events(id INTEGER PRIMARY KEY,business_id TEXT NOT NULL REFERENCES businesses(id),document_id TEXT NOT NULL REFERENCES fiscal_documents(id),action TEXT NOT NULL,status TEXT NOT NULL,message TEXT NOT NULL,created_at TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS fiscal_requests(business_id TEXT NOT NULL REFERENCES businesses(id),request_id TEXT NOT NULL,fingerprint TEXT NOT NULL,result TEXT NOT NULL,PRIMARY KEY(business_id,request_id));
  CREATE TABLE IF NOT EXISTS fiscal_artifacts(document_id TEXT NOT NULL REFERENCES fiscal_documents(id),kind TEXT NOT NULL CHECK(kind IN ('xml','pdf','cancel_xml')),content BLOB NOT NULL,mime TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(document_id,kind));
- PRAGMA user_version=5;`);db.exec('COMMIT');}catch(error){db.exec('ROLLBACK');throw error;}
+ CREATE TABLE IF NOT EXISTS fiscal_certificates(business_id TEXT PRIMARY KEY REFERENCES businesses(id),cnpj TEXT NOT NULL,envelope TEXT NOT NULL,metadata TEXT NOT NULL,updated_at TEXT NOT NULL);
+ PRAGMA user_version=6;`);
+ const columns=db.prepare('PRAGMA table_info(fiscal_documents)').all().map(x=>x.name);
+ if(!columns.includes('connector'))db.exec("ALTER TABLE fiscal_documents ADD COLUMN connector TEXT NOT NULL DEFAULT 'focus'");
+ if(!columns.includes('direct_state'))db.exec("ALTER TABLE fiscal_documents ADD COLUMN direct_state TEXT NOT NULL DEFAULT '{}'");
+ db.exec('COMMIT');}catch(error){db.exec('ROLLBACK');throw error;}
 }

@@ -1,4 +1,4 @@
-# Invictus Beauty — v0.9.0
+# Invictus Beauty — v0.10.0
 
 Aplicativo web para barbearias e salões da Invictus Systems, com autenticação de administrador, profissional e cliente, API e banco SQLite persistente no servidor.
 
@@ -8,7 +8,7 @@ Interface escura e dourada com produtos e estoque, vendas e recebimentos, abertu
 
 Em **Configurações → Acesso dos clientes**, escolha uso interno (ERP para a equipe) ou autoatendimento. O modo interno bloqueia o portal de clientes e encerra suas sessões, preservando cadastros e agendamentos. WhatsApp continua independente. Guia: [docs/MODO-DE-USO.md](docs/MODO-DE-USO.md).
 
-**Notas fiscais** permite configurar emitente e cidade por salão, classificar itens e gerar NFS-e de serviços e NF-e de produtos a partir do caixa. Integração Focus NFe, inicialmente desativada em homologação. Ativação real depende de dados, credenciamento/certificado e tokens do provedor. Guia: [docs/FISCAL.md](docs/FISCAL.md).
+**Notas fiscais** permite configurar emitente e cidade por salão, classificar itens e gerar NFS-e de serviços e NF-e de produtos a partir do caixa. Conexão direta com certificado A1 próprio por salão para NFS-e nacional e NF-e SEFAZ, inicialmente desativada em homologação. Configurável para MEI, Simples Nacional, lucro presumido e lucro real. Ativação exige cadastro fiscal, tributação e homologação real; prefeitura com emissor próprio requer adaptador específico. Guia: [docs/FISCAL-DIRETO.md](docs/FISCAL-DIRETO.md). Guia: [docs/FISCAL.md](docs/FISCAL.md).
 
 ## Acesso na VPS
 
@@ -18,7 +18,7 @@ A instalação usa serviços, porta e pastas próprios. Instruções de manuten�
 
 ## Executar localmente
 
-Requer Node.js 22.16 ou superior com suporte a node:sqlite. Validado neste computador com Node.js 26.13. Não há dependências para instalar.
+Requer Node.js 22.16 ou superior com suporte a node:sqlite. Validado neste computador com Node.js 26.13. Instale as dependências de assinatura XML, certificados e validação com `npm ci` antes de iniciar.
 
 No terminal desta pasta:
 

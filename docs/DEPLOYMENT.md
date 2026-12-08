@@ -1,5 +1,13 @@
 # VPS — publicação em 11 de novembro de 2026
 
+## Emissão direta — 7 de dezembro de 2026 — v0.10.0
+
+Publicados os conectores diretos SEFIN nacional e SEFAZ, com certificado por salão em cofre criptografado e regimes MEI/Simples/presumido/real configuráveis. Nenhum certificado de cliente cadastrado e nenhuma emissão real. 126 testes aprovados no runtime exclusivo, dependências instaladas somente na pasta do salão pelo lockfile, sem scripts de instalação, auditoria sem vulnerabilidades.
+
+Migração aditiva v5 → v6 ensaiada em cópia consistente do banco e conferida após ativação por hash dos dados/colunas preexistentes: registros preservados. Backup do banco executado com sucesso; código anterior em `/var/backups/invictus-beauty/code-before-direct-20261207.tar.gz`. Cofre configurado por chave aleatória privada no EnvironmentFile do serviço próprio e cópia root-only separada do SQLite. Nunca copiar essa chave ao Git. PIDs dos demais serviços permaneceram iguais.
+
+Pacote de código SHA-256 `82e04e1d3d4a257f45ee35d9e20cf0845b819953a6cd3a0b8751b90795cff648`. Revisão visual local do formulário A1 e persistência da conexão direta/lucro real. Produção continua bloqueada até homologação do emitente. Limites e ativação em [FISCAL-DIRETO.md](FISCAL-DIRETO.md).
+
 ## Notas fiscais — 7 de dezembro de 2026 — v0.9.0
 
 Módulo administrativo de NFS-e nacional/municipal e NF-e modelo 55, inicialmente desativado em homologação. 115 testes passaram no runtime exclusivo da VPS. A migração aditiva v4 → v5 foi conferida primeiro em cópia consistente do banco de produção; o hash agregado das tabelas existentes foi preservado tanto na cópia quanto após a ativação. Nenhuma configuração fiscal ou documento real foi criado.

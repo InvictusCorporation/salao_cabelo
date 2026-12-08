@@ -1,4 +1,8 @@
-# WhatsApp — integração v0.4
+# WhatsApp — integração
+
+## Conexão individual — v0.12.0
+
+A conexão agora é feita por administrador em Configurações → WhatsApp deste salão, sem editar código ou variáveis do servidor por conta. Consulte [CONEXAO-WHATSAPP.md](CONEXAO-WHATSAPP.md). As instruções de variáveis WHATSAPP_* abaixo permanecem apenas como referência do conector legado do salão main. Conexões salvas pela interface passam a ter prioridade e não compartilham credenciais.
 
 ## Situação real
 

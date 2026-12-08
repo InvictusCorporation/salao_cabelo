@@ -2,6 +2,7 @@ import {randomUUID,createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {readState,transaction,audit,writeAppointment} from './database.mjs';
 import {localDate} from './domain.mjs';
 import {validateBirthdayCampaign,birthdayOffer} from './birthday-campaign.mjs';
+import {createWhatsAppConnections} from './whatsapp-connections.mjs';
 const defaults={enabled:false,bookings:true,reminders:true,birthdays:true,birthdayHour:9};
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const equal=(a,b)=>{const x=Buffer.from(a||''),y=Buffer.from(b||'');return x.length===y.length&&timingSafeEqual(x,y);};
@@ -11,24 +12,29 @@ export function whatsappConfig(env=process.env){
  return {token:env.WHATSAPP_ACCESS_TOKEN||'',phoneId:env.WHATSAPP_PHONE_NUMBER_ID||'',appSecret:env.WHATSAPP_APP_SECRET||'',verifyToken:env.WHATSAPP_VERIFY_TOKEN||'',version:env.WHATSAPP_GRAPH_VERSION||'',language:env.WHATSAPP_TEMPLATE_LANGUAGE||'pt_BR',
   templates:{booking:env.WHATSAPP_TEMPLATE_BOOKING||'',reminder:env.WHATSAPP_TEMPLATE_REMINDER||'',birthday:env.WHATSAPP_TEMPLATE_BIRTHDAY||''},birthdayCampaignTemplate:env.WHATSAPP_TEMPLATE_BIRTHDAY_CUSTOM||'',birthdayEndpoint:env.WHATSAPP_BIRTHDAY_ENDPOINT||'messages',publicOrigin:env.PUBLIC_ORIGIN||''};
 }
-export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock=()=>Date.now(),onMessage=()=>{}}={}){
+export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock=()=>Date.now(),onMessage=()=>{},env=process.env}={}){
  let timer=null,active=null,stopped=false;
- const fingerprint=()=>hash([config.phoneId,config.appSecret,config.verifyToken].join('|'));
+ const connections=createWhatsAppConnections(db,{config,env,fetchImpl,clock});
+ const connectionKey=b=>connections.load(b).key;
+ const fingerprint=config=>hash([config.phoneId,config.appSecret,config.verifyToken].join('|'));
+ const templateReady=(b,kind)=>{const current=connections.load(b),c=current.config;return current.managed?Boolean(current.checked&&JSON.parse(current.row.metadata).approved?.[kind]):/^[a-z0-9_]{1,512}$/.test(kind==='custom'?c.birthdayCampaignTemplate||'':c.templates[kind]||'');};
  function settings(businessId='main'){
   const row=db.prepare('SELECT data FROM whatsapp_settings WHERE business_id=?').get(businessId);
   return {...defaults,...(row?JSON.parse(row.data):{})};
  }
  function status(businessId='main'){
-  const missing=[];if(businessId!=='main')missing.push('WHATSAPP_CONNECTION_FOR_THIS_SALON');
+  const current=connections.load(businessId),config=current.config;
+  const missing=[];
   for(const [key,valid] of [['WHATSAPP_ACCESS_TOKEN',Boolean(config.token)],['WHATSAPP_PHONE_NUMBER_ID',/^\d+$/.test(config.phoneId)],['WHATSAPP_APP_SECRET',Boolean(config.appSecret)],['WHATSAPP_VERIFY_TOKEN',Boolean(config.verifyToken)],['WHATSAPP_GRAPH_VERSION',/^v\d+\.\d+$/.test(config.version)]])if(!valid)missing.push(key);
-  for(const [kind,template] of Object.entries(config.templates))if(!/^[a-z0-9_]{1,512}$/.test(template))missing.push('WHATSAPP_TEMPLATE_'+kind.toUpperCase());
+  if(!current.managed)for(const kind of ['booking','reminder','birthday'])if(!templateReady(businessId,kind))missing.push('WHATSAPP_TEMPLATE_'+kind.toUpperCase());
+  if(current.managed&&!current.checked)missing.push('VERIFICACAO_NA_META');
   if(!/^[a-z]{2,3}(_[A-Z]{2})?$/.test(config.language))missing.push('WHATSAPP_TEMPLATE_LANGUAGE');
   if(!['messages','marketing_messages'].includes(config.birthdayEndpoint))missing.push('WHATSAPP_BIRTHDAY_ENDPOINT');
   try{const url=new URL(config.publicOrigin);if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error();}catch{missing.push('PUBLIC_ORIGIN');}
   const row=db.prepare('SELECT verified_fingerprint,verified_at FROM whatsapp_settings WHERE business_id=?').get(businessId);
-  const verified=Boolean(row?.verified_fingerprint&&equal(row.verified_fingerprint,fingerprint()));
+  const verified=Boolean(row?.verified_fingerprint&&equal(row.verified_fingerprint,fingerprint(config)));
   return {settings:settings(businessId),configured:!missing.length,webhookVerified:verified,ready:!missing.length&&verified,missing,
-   birthdayCampaignReady:/^[a-z0-9_]{1,512}$/.test(config.birthdayCampaignTemplate||''),verifiedAt:verified?row.verified_at:null,webhookUrl:config.publicOrigin&&!missing.includes('PUBLIC_ORIGIN')?new URL('/webhooks/whatsapp',config.publicOrigin).href:null};
+   connection:connections.status(businessId),templateReady:Object.fromEntries(['booking','reminder','birthday','custom'].map(kind=>[kind,templateReady(businessId,kind)])),birthdayCampaignReady:templateReady(businessId,'custom'),verifiedAt:verified?row.verified_at:null,webhookUrl:config.publicOrigin&&!missing.includes('PUBLIC_ORIGIN')?new URL(connections.status(businessId).webhookPath||'/webhooks/whatsapp',config.publicOrigin).href:null};
  }
  function configure(user,input){
   const value={};for(const key of ['enabled','bookings','reminders','birthdays']){if(typeof input[key]!=='boolean')throw Error('Escolha as opções de envio.');value[key]=input[key];}
@@ -36,16 +42,19 @@ export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock
   const previous=settings(user.business_id);
   if(input.birthdayCampaign!==undefined)value.birthdayCampaign=validateBirthdayCampaign(input.birthdayCampaign);
   else if(previous.birthdayCampaign)value.birthdayCampaign=previous.birthdayCampaign;
+  if(value.enabled&&connections.load(user.business_id).managed){for(const kind of ['bookings','reminders','birthdays']){const template=kind==='bookings'?'booking':kind==='reminders'?'reminder':value.birthdayCampaign?'custom':'birthday';if(value[kind]&&!templateReady(user.business_id,template))throw Error('Confira os modelos aprovados deste salão em Configurações antes de ativar os envios selecionados.');}}
   if(value.enabled&&!status(user.business_id).ready)throw Error('Conclua a conexão do número, os modelos e a verificação do webhook antes de ativar.');
   transaction(db,()=>{db.prepare('INSERT INTO whatsapp_settings(business_id,data) VALUES(?,?) ON CONFLICT(business_id) DO UPDATE SET data=excluded.data').run(user.business_id,JSON.stringify(value));audit(db,user,'whatsapp_settings_updated');});
   return status(user.business_id);
  }
  function add(businessId,client,a,kind,key,now,expiresAt){
   if(!client.whatsappNumber||!(kind==='birthday'?client.whatsappBirthdays:client.whatsappAppointments))return null;
+  const config=connections.load(businessId).config;
   const campaign=kind==='birthday'?settings(businessId).birthdayCampaign:null;
+  if(!templateReady(businessId,campaign?'custom':kind))return null;
   if(campaign&&!status(businessId).birthdayCampaignReady)return null;
   const id=randomUUID(),snapshot=a?appointmentFingerprint(a):campaign?JSON.stringify({date:client.birthDate?.slice(5)||'',template:config.birthdayCampaignTemplate,values:[client.name,readState(db,businessId).business.name,campaign.message,birthdayOffer(campaign)]}):client.birthDate?.slice(5)||'';
-  const inserted=db.prepare('INSERT OR IGNORE INTO whatsapp_outbox(id,business_id,client_id,appointment_id,kind,dedupe_key,snapshot,recipient,next_at,expires_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(id,businessId,client.id,a?.id||null,kind,businessId+':'+key,snapshot,client.whatsappNumber.slice(1),now,expiresAt,now);
+  const inserted=db.prepare('INSERT OR IGNORE INTO whatsapp_outbox(id,business_id,client_id,appointment_id,kind,dedupe_key,snapshot,recipient,next_at,expires_at,updated_at,connection_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(id,businessId,client.id,a?.id||null,kind,businessId+':'+key,snapshot,client.whatsappNumber.slice(1),now,expiresAt,now,connectionKey(businessId));
   return inserted.changes?id:null;
  }
  function enqueueBooking(businessId,a,now=clock(),eventKey=''){
@@ -63,6 +72,8 @@ export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock
   }
  }
  function eligibility(row,now){
+  if((row.connection_key||null)!==connectionKey(row.business_id))return 'Conexão do salão alterada.';
+  if(!templateReady(row.business_id,row.kind==='birthday'&&row.snapshot.startsWith('{')?'custom':row.kind))return 'Modelo de mensagem não aprovado ou indisponível.';
   const cfg=settings(row.business_id);if(!cfg.enabled||!(row.kind==='booking'?cfg.bookings:row.kind==='reminder'?cfg.reminders:cfg.birthdays))return 'Envio desativado.';
   const s=readState(db,row.business_id),c=s.clients.find(c=>c.id===row.client_id),a=s.appointments.find(a=>a.id===row.appointment_id);
   if(!c||!c.whatsappNumber||c.whatsappNumber.slice(1)!==row.recipient||!(row.kind==='birthday'?c.whatsappBirthdays:c.whatsappAppointments))return 'Número alterado ou autorização retirada.';
@@ -71,8 +82,9 @@ export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock
   if(row.kind==='birthday'){const date=row.snapshot.startsWith('{')?JSON.parse(row.snapshot).date:row.snapshot;if(c.birthDate?.slice(5)!==date||localDate(new Date(now)).slice(5)!==date)return 'Data de aniversário alterada ou encerrada.';}
   return null;
  }
- function actionPayload(row,action){const value=row.id+':'+action+':'+row.snapshot;return 'iv:'+row.id+':'+action+':'+createHmac('sha256',config.appSecret).update(value).digest('hex').slice(0,32);}
+ function actionPayload(row,action){const config=connections.load(row.business_id).config;const value=row.id+':'+action+':'+row.snapshot;return 'iv:'+row.id+':'+action+':'+createHmac('sha256',config.appSecret).update(value).digest('hex').slice(0,32);}
  function payload(row){
+  const config=connections.load(row.business_id).config;
   const s=readState(db,row.business_id),c=s.clients.find(c=>c.id===row.client_id),a=s.appointments.find(a=>a.id===row.appointment_id);
   const campaign=row.kind==='birthday'&&row.snapshot.startsWith('{')?JSON.parse(row.snapshot):null;
   const values=row.kind==='birthday'?(campaign?.values||[c.name,s.business.name]):[c.name,s.services.find(v=>v.id===a.serviceId)?.name||'Atendimento',s.professionals.find(p=>p.id===a.professionalId)?.name||'Profissional',a.date.split('-').reverse().join('/'),a.start,s.business.address||'Consulte o estabelecimento'];
@@ -80,19 +92,20 @@ export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock
   if(row.kind!=='birthday')for(const [index,action] of ['confirm','reschedule','cancel'].entries())components.push({type:'button',sub_type:'quick_reply',index:String(index),parameters:[{type:'payload',payload:actionPayload(row,action)}]});
   return {messaging_product:'whatsapp',recipient_type:'individual',to:row.recipient,type:'template',template:{name:campaign?.template||config.templates[row.kind],language:{code:config.language},components}};
  }
- function applyReceipt(receipt){
-  const row=db.prepare('SELECT * FROM whatsapp_outbox WHERE provider_id=? AND recipient=?').get(receipt.provider_id,receipt.recipient);if(!row)return;
+ function applyReceipt(receipt,businessId){
+  const row=db.prepare('SELECT * FROM whatsapp_outbox WHERE provider_id=? AND recipient=? AND business_id=?').get(receipt.provider_id,receipt.recipient,businessId);if(!row)return;
   if(row.state==='read'||(row.state==='delivered'&&receipt.status!=='read')||(row.state==='sent'&&receipt.status==='accepted'))return;
   db.prepare('UPDATE whatsapp_outbox SET state=?,error=?,updated_at=? WHERE id=?').run(receipt.status,receipt.error_code?'Falha informada pela Meta, código '+receipt.error_code:null,clock(),row.id);
  }
  async function dispatch(row){
   try{
+   const config=connections.load(row.business_id).config;
    const endpoint=row.kind==='birthday'?config.birthdayEndpoint:'messages';
    const response=await fetchImpl('https://graph.facebook.com/'+config.version+'/'+config.phoneId+'/'+endpoint,{method:'POST',headers:{Authorization:'Bearer '+config.token,'Content-Type':'application/json'},body:JSON.stringify(payload(row)),signal:AbortSignal.timeout(10000)});
    let result;try{result=await response.json();}catch{throw Error('unknown');}
    if(response.ok&&typeof result.messages?.[0]?.id==='string'&&result.messages[0].id.startsWith('wamid.')){
     const id=result.messages[0].id;db.prepare("UPDATE whatsapp_outbox SET state='accepted',provider_id=?,error=NULL,updated_at=? WHERE id=?").run(id,clock(),row.id);
-    for(const receipt of db.prepare('SELECT * FROM whatsapp_receipts WHERE provider_id=? ORDER BY at').all(id))applyReceipt(receipt);
+    for(const receipt of db.prepare('SELECT * FROM whatsapp_receipts WHERE provider_id=? AND business_id=? ORDER BY at').all(id,row.business_id))applyReceipt(receipt,row.business_id);
    }else if(response.status===429&&row.attempts<3){db.prepare("UPDATE whatsapp_outbox SET state='queued',next_at=?,error=?,updated_at=? WHERE id=?").run(clock()+60000*row.attempts,'Limite da Meta. Nova tentativa agendada.',clock(),row.id);}
    else if(response.status>=400&&response.status<500){db.prepare("UPDATE whatsapp_outbox SET state='failed',error=?,updated_at=? WHERE id=?").run('Meta recusou a mensagem'+(Number.isInteger(result.error?.code)?', código '+result.error.code:'.'),clock(),row.id);}
    else throw Error('unknown');
@@ -113,41 +126,45 @@ export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock
  }
  function tick(){if(!active)active=run().finally(()=>{active=null;});return active;}
  function history(businessId){return db.prepare('SELECT id,client_id,appointment_id,kind,state,attempts,updated_at,error,action_requested FROM whatsapp_outbox WHERE business_id=? ORDER BY updated_at DESC LIMIT 100').all(businessId);}
- function verification(params){
+ function verification(params,connectionId){
+  const businessId=connections.resolve(connectionId);if(!businessId)return null;const config=connections.load(businessId).config;
   if(!config.verifyToken||!config.appSecret||!config.phoneId||params.get('hub.mode')!=='subscribe'||!equal(params.get('hub.verify_token'),config.verifyToken))return null;
   const challenge=params.get('hub.challenge');if(!challenge||challenge.length>300)return null;
-  db.prepare('INSERT INTO whatsapp_settings(business_id,data,verified_fingerprint,verified_at) VALUES(?,?,?,?) ON CONFLICT(business_id) DO UPDATE SET verified_fingerprint=excluded.verified_fingerprint,verified_at=excluded.verified_at').run('main',JSON.stringify(defaults),fingerprint(),new Date(clock()).toISOString());
+  db.prepare('INSERT INTO whatsapp_settings(business_id,data,verified_fingerprint,verified_at) VALUES(?,?,?,?) ON CONFLICT(business_id) DO UPDATE SET verified_fingerprint=excluded.verified_fingerprint,verified_at=excluded.verified_at').run(businessId,JSON.stringify(defaults),fingerprint(config),new Date(clock()).toISOString());
   return challenge;
  }
- function validSignature(raw,signature){return Boolean(config.appSecret&&/^sha256=[a-f0-9]{64}$/.test(signature||'')&&equal(signature,'sha256='+createHmac('sha256',config.appSecret).update(raw).digest('hex')));}
- function handleWebhook(raw,signature){
-  if(!validSignature(raw,signature))return false;
+ function validSignature(raw,signature,config){return Boolean(config.appSecret&&/^sha256=[a-f0-9]{64}$/.test(signature||'')&&equal(signature,'sha256='+createHmac('sha256',config.appSecret).update(raw).digest('hex')));}
+ function handleWebhook(raw,signature,connectionId){
+  const businessId=connections.resolve(connectionId);if(!businessId)return false;const config=connections.load(businessId).config;
+  if(!validSignature(raw,signature,config))return false;
   const body=JSON.parse(raw.toString('utf8'));if(body.object!=='whatsapp_business_account')return true;
   transaction(db,()=>{
    for(const entry of body.entry||[])for(const change of entry.changes||[]){
+    if(connections.load(businessId).managed&&entry.id!==config.wabaId)continue;
     const value=change.value;if(change.field!=='messages'||value?.metadata?.phone_number_id!==config.phoneId)continue;
     for(const receipt of value.statuses||[]){
      if(!['sent','delivered','read','failed'].includes(receipt.status)||typeof receipt.id!=='string'||typeof receipt.recipient_id!=='string')continue;
      const at=Number(receipt.timestamp)*1000;if(!Number.isFinite(at))continue;
      const errorCode=Number.isInteger(receipt.errors?.[0]?.code)?String(receipt.errors[0].code):null;
-     db.prepare('INSERT INTO whatsapp_receipts(provider_id,status,recipient,at,error_code) VALUES(?,?,?,?,?) ON CONFLICT(provider_id,status) DO UPDATE SET at=MAX(at,excluded.at)').run(receipt.id,receipt.status,receipt.recipient_id,at,errorCode);
-     applyReceipt({provider_id:receipt.id,status:receipt.status,recipient:receipt.recipient_id,error_code:errorCode});
+     db.prepare('INSERT INTO whatsapp_receipts(provider_id,status,recipient,at,error_code,business_id) VALUES(?,?,?,?,?,?) ON CONFLICT(provider_id,status) DO UPDATE SET at=MAX(at,excluded.at) WHERE business_id=excluded.business_id').run(receipt.id,receipt.status,receipt.recipient_id,at,errorCode,businessId);
+     applyReceipt({provider_id:receipt.id,status:receipt.status,recipient:receipt.recipient_id,error_code:errorCode},businessId);
     }
     for(const message of value.messages||[]){
      if(typeof message.id!=='string'||typeof message.from!=='string')continue;
-     if(!db.prepare('INSERT OR IGNORE INTO whatsapp_inbound(id,received_at) VALUES(?,?)').run(message.id,clock()).changes)continue;
+     const inboundId=connections.load(businessId).managed?businessId+':'+message.id:message.id;
+     if(!db.prepare('INSERT OR IGNORE INTO whatsapp_inbound(id,received_at) VALUES(?,?)').run(inboundId,clock()).changes)continue;
      const rawText=message.type==='text'?message.text?.body:'';
-     if(typeof rawText==='string'&&rawText.trim())onMessage({id:message.id,businessId:'main',phone:message.from,name:value.contacts?.find(c=>c.wa_id===message.from)?.profile?.name||'',text:rawText,timestamp:Number(message.timestamp)*1000});
+     if(typeof rawText==='string'&&rawText.trim())onMessage({id:inboundId,businessId,phone:message.from,name:value.contacts?.find(c=>c.wa_id===message.from)?.profile?.name||'',text:rawText,timestamp:Number(message.timestamp)*1000});
      if(typeof rawText==='string'&&['SAIR','PARAR','STOP','CANCELAR MENSAGENS'].includes(rawText.trim().toUpperCase())){
-      const s=readState(db,'main');
-      for(const c of s.clients)if(c.whatsappNumber?.slice(1)===message.from){c.whatsappAppointments=false;c.whatsappBirthdays=false;c.whatsappConsentAt=new Date(clock()).toISOString();c.whatsappConsentSource='whatsapp-opt-out';db.prepare('UPDATE clients SET data=? WHERE id=? AND business_id=?').run(JSON.stringify(c),c.id,'main');audit(db,{id:'whatsapp',business_id:'main'},'whatsapp_opt_out',c.id);}
+      const s=readState(db,businessId);
+      for(const c of s.clients)if(c.whatsappNumber?.slice(1)===message.from){c.whatsappAppointments=false;c.whatsappBirthdays=false;c.whatsappConsentAt=new Date(clock()).toISOString();c.whatsappConsentSource='whatsapp-opt-out';db.prepare('UPDATE clients SET data=? WHERE id=? AND business_id=?').run(JSON.stringify(c),c.id,businessId);audit(db,{id:'whatsapp',business_id:businessId},'whatsapp_opt_out',c.id);}
       continue;
      }
      const data=message.type==='button'?message.button?.payload:message.interactive?.button_reply?.id;
      if(typeof data!=='string'||data.length>250)continue;
      const [,id,action]=data.split(':');if(!['confirm','reschedule','cancel'].includes(action))continue;
      const row=db.prepare('SELECT * FROM whatsapp_outbox WHERE id=?').get(id);
-     if(!row||row.recipient!==message.from||row.kind==='birthday'||!equal(data,actionPayload(row,action))||eligibility(row,clock()))continue;
+     if(!row||row.business_id!==businessId||row.recipient!==message.from||row.kind==='birthday'||!equal(data,actionPayload(row,action))||eligibility(row,clock()))continue;
      if(row.provider_id&&message.context?.id&&message.context.id!==row.provider_id)continue;
      const a=readState(db,row.business_id).appointments.find(a=>a.id===row.appointment_id);
      if(action==='cancel'&&db.prepare("SELECT id FROM sales WHERE business_id=? AND appointment_id=? AND status='completed'").get(row.business_id,a.id)){
@@ -165,10 +182,11 @@ export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock
  function start(){if(timer)return;stopped=false;timer=setInterval(()=>tick().catch(()=>console.error('Falha no processamento do WhatsApp; consulte a central de notificações.')),30000);timer.unref();}
  async function stop(){stopped=true;if(timer)clearInterval(timer);timer=null;if(active)await active;}
  function retry(user,id){transaction(db,()=>{const row=db.prepare('SELECT * FROM whatsapp_outbox WHERE id=? AND business_id=?').get(id,user.business_id);if(!row||row.state!=='failed')throw Error('Somente falhas confirmadas podem ser reenviadas. Envios incertos exigem conferência no WhatsApp Manager.');if(!status(user.business_id).ready)throw Error('A conexão ainda não está pronta.');const reason=eligibility(row,clock());if(reason)throw Error(reason);db.prepare("UPDATE whatsapp_outbox SET state='queued',next_at=?,updated_at=?,attempts=0,error=NULL WHERE id=?").run(clock(),clock(),id);audit(db,user,'whatsapp_retry',id);});}
- async function sendService(businessId,phone,message,receivedAt){
-  if(businessId!=='main'||!status(businessId).ready||clock()-receivedAt>=86400000||receivedAt>clock()+300000||!/^\d{8,15}$/.test(phone)||typeof message!=='string'||message.length>4000)throw Object.assign(Error('Atendimento indisponível.'),{definite:true});
+ async function sendService(businessId,phone,message,receivedAt,expectedKey=connectionKey(businessId)){
+  const config=connections.load(businessId).config;
+  if(expectedKey!==connectionKey(businessId)||!status(businessId).ready||clock()-receivedAt>=86400000||receivedAt>clock()+300000||!/^\d{8,15}$/.test(phone)||typeof message!=='string'||message.length>4000)throw Object.assign(Error('Atendimento indisponível.'),{definite:true});
   const r=await fetchImpl('https://graph.facebook.com/'+config.version+'/'+config.phoneId+'/messages',{method:'POST',headers:{Authorization:'Bearer '+config.token,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',recipient_type:'individual',to:phone,type:'text',text:{preview_url:false,body:message}}),signal:AbortSignal.timeout(12000)});
   if(!r.ok)throw Object.assign(Error('WhatsApp não confirmou o envio.'),{definite:r.status>=400&&r.status<500});const data=await r.json();if(!data.messages?.[0]?.id)throw Error('Resposta WhatsApp incerta.');return {id:data.messages[0].id};
  }
- return {status,settings,configure,enqueueBooking,schedule,tick,history,verification,handleWebhook,start,stop,actionPayload,retry,sendService};
+ return {connections,connectionKey,status,settings,configure,enqueueBooking,schedule,tick,history,verification,handleWebhook,start,stop,actionPayload,retry,sendService};
 }

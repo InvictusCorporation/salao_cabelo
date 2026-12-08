@@ -1,4 +1,4 @@
-# Situação — 7 de dezembro de 2026 — v0.11.1
+# Situação — 7 de dezembro de 2026 — v0.12.0
 
 ## Atendimento OpenAI e link de agendamento — v0.11.0
 
@@ -124,3 +124,9 @@ O escopo original em ESCOPO.md contém a situação histórica da entrega inicia
 ## Aniversário personalizado — v0.11.1
 
 Mensagem da equipe, brinde/serviço, desconto em reais ou percentual e condições por salão, com prévia e persistência. 137 testes aprovados, incluindo isolamento, validação, consentimento, deduplicação e preservação do texto enfileirado. Salvamento de brinde e desconto conferido no banco local; interface conferida em 390 px. Sem alteração de esquema, sem envio Meta real. Número e modelo personalizado aprovado ainda pendentes.
+
+## Conexão WhatsApp por salão — v0.12.0
+
+Configurações inclui conta Cloud API, credenciais em cofre AES-256-GCM, callback exclusivo, token de verificação de uso visual único, consulta do número e modelos aprovados, e desconexão. Schema 8 aditivo; conexões, envios, recibos, mensagens recebidas e atendimento IA têm escopo por salão. Trocar a conexão pausa automações e invalida filas e links anteriores apenas do titular. Interface desktop e 390 px conferida com dados e transporte fictícios, sem conexão Meta real. Testes de isolamento, permissões, migração e corridas de troca de credenciais incluídos.
+
+Validação da v0.12.0: 147 testes aprovados localmente e na VPS. Cofre instalado no ambiente privado; migração preservou os dados anteriores. A configuração publicada permanece sem conta WhatsApp conectada.

@@ -1,3 +1,4 @@
+import {createMarketingUI} from './marketing-ui.js';
 import {advancementMarkup} from './advancement-ui.js';
 import {createWhatsAppConnectionUI} from './whatsapp-connection-ui.js';
 import {birthdayCampaignFields,bindBirthdayCampaign,readBirthdayCampaign} from './birthday-ui.js';
@@ -44,11 +45,12 @@ async function update(mutate){
  const before=structuredClone(state);mutate();
  try{state=await api('/api/admin/state','PUT',state);clientSelfService=state.business.clientAccess!=='internal';render();}catch(error){state=before;throw error;}
 }
-const menus=[['Visão geral','overview'],['Agenda','calendar'],['Clientes','clients'],['Profissionais','pro'],['Serviços','scissors'],['Produtos','box'],['Caixa','cash'],['Comissões','coins'],['Relatórios','reports'],['Notas fiscais','reports'],['Fila de espera','wait'],['Notificações','bell'],['Atendimento IA','clients'],['Configurações','settings']];
+const menus=[['Visão geral','overview'],['Agenda','calendar'],['Clientes','clients'],['Profissionais','pro'],['Serviços','scissors'],['Produtos','box'],['Caixa','cash'],['Comissões','coins'],['Relatórios','reports'],['Notas fiscais','reports'],['Fila de espera','wait'],['Notificações','bell'],['Campanhas','bell'],['Atendimento IA','clients'],['Configurações','settings']];
 const commerceUI=createCommerceUI({getState:()=>state,getCommerce:()=>commerce,esc,icon,btn,field:(...args)=>field(...args),select:(...args)=>select(...args),money,empty,api,showModal,reload:loadLatest,close:()=>modal.close(),render,toast,navigate:value=>{page=value;render();window.scrollTo({top:0,behavior:'instant'});}});
 const whatsappConnectionUI=createWhatsAppConnectionUI({api,esc,field:(...a)=>field(...a),toast,reload:loadLatest,isActive:()=>isAdmin()&&page==='Configurações'});
 const receptionUI=createReceptionUI({api,esc,btn,field:(...a)=>field(...a),toast,isActive:()=>isAdmin()&&page==='Atendimento IA'});
 const fiscalUI=createFiscalUI({esc,icon,btn,field:(...a)=>field(...a),select:(...a)=>select(...a),api,money,showModal,getState:()=>state,getCommerce:()=>commerce,isActive:()=>isAdmin()&&page==='Notas fiscais',close:()=>modal.close(),toast});
+const marketingUI=createMarketingUI({api,esc,getState:()=>state,isActive:()=>isAdmin()&&page==='Campanhas',toast});
 const reportsUI=createReportsUI({esc,icon,money,empty,localDate,api,userId:()=>session?.id,isActive:()=>isAdmin()&&page==='Relatórios'});
 function render(){
  if(!session){authScreen();return;}
@@ -61,7 +63,7 @@ function render(){
  document.title='Invictus Beauty • '+page;bindPage();if(page==='Acessos')loadUsers();if(isAdmin()&&(page==='Agenda'||page==='Notificações'))loadWhatsApp();
 }
 function heading(){
- const descriptions={'Atendimento IA':'WhatsApp, atendimento virtual e agendamento por link.','Notas fiscais':'Documentos de serviços e produtos, com controle por estabelecimento.','Produtos':'Sua vitrine, seus preços e o estoque sempre em dia.','Caixa':'Cada entrada e saída, com clareza e controle.','Relatórios':'Seus resultados, com clareza em cada período.','Comissões':'Reconheça o talento. Acompanhe cada comissão.','Visão geral':'Uma visão do seu dia, para cuidar de cada detalhe.','Clientes':'Relacionamentos que vão além de um atendimento.','Profissionais':'Talento, especialidades e disponibilidade da sua equipe.','Serviços':'Cada cuidado, com seu tempo e seu valor.','Fila de espera':'Organize o interesse dos clientes em novos horários.','Notificações':'Acompanhe os envios e as respostas dos clientes.','Configurações':'Seu estabelecimento, do seu jeito.','Área do cliente':'Seus horários e cuidados em um só lugar.','Acessos':'Contas e perfis vinculados ao estabelecimento.'};
+ const descriptions={'Campanhas':'Prepare posts e ofertas para os clientes que autorizaram propaganda.','Atendimento IA':'WhatsApp, atendimento virtual e agendamento por link.','Notas fiscais':'Documentos de serviços e produtos, com controle por estabelecimento.','Produtos':'Sua vitrine, seus preços e o estoque sempre em dia.','Caixa':'Cada entrada e saída, com clareza e controle.','Relatórios':'Seus resultados, com clareza em cada período.','Comissões':'Reconheça o talento. Acompanhe cada comissão.','Visão geral':'Uma visão do seu dia, para cuidar de cada detalhe.','Clientes':'Relacionamentos que vão além de um atendimento.','Profissionais':'Talento, especialidades e disponibilidade da sua equipe.','Serviços':'Cada cuidado, com seu tempo e seu valor.','Fila de espera':'Organize o interesse dos clientes em novos horários.','Notificações':'Acompanhe os envios e as respostas dos clientes.','Configurações':'Seu estabelecimento, do seu jeito.','Área do cliente':'Seus horários e cuidados em um só lugar.','Acessos':'Contas e perfis vinculados ao estabelecimento.'};
  const subtitle=page==='Agenda'?new Date(date+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):descriptions[page];
  let actions=page==='Agenda'||page==='Visão geral'?btn(icon('plus')+' Novo agendamento','new-appointment','primary'):page==='Clientes'?btn(icon('plus')+' Novo cliente','new-client','primary'):page==='Profissionais'?btn(icon('plus')+' Novo profissional','new-pro','primary'):page==='Serviços'?btn(icon('plus')+' Novo serviço','new-service','primary'):page==='Fila de espera'?btn(icon('plus')+' Adicionar à fila','new-wait','primary'):page==='Área do cliente'?btn('Voltar à agenda','agenda')+btn(icon('plus')+' Agendar','new-appointment','primary'):'';
  if(!isAdmin())actions=session.role==='client'?btn(icon('plus')+' Agendar','new-appointment','primary'):btn('Informar ausência / retorno','own-status');
@@ -119,6 +121,7 @@ function notifications(){
  return '<section class="panel right-panel"><h2>'+icon('bell')+' WhatsApp do salão</h2><div id="wa-summary"><p class="subtle">Consultando conexão…</p></div><button class="btn full" data-page="Notificações">Central de mensagens</button></section>';
 }
 function pageContent(){
+ if(page==='Campanhas')return marketingUI.render();
  if(page==='Atendimento IA')return receptionUI.render();
  if(page==='Notas fiscais')return fiscalUI.render();
  if(page==='Relatórios')return reportsUI.render();
@@ -213,6 +216,7 @@ async function loadAdvancements(){const target=document.querySelector('#advance-
 function bindPage(){
  if(page==='Fila de espera')loadAdvancements();
  if(page==='Configurações')whatsappConnectionUI.bind();
+ if(page==='Campanhas')marketingUI.bind();
  if(page==='Atendimento IA')receptionUI.bind();
  if(page==='Notas fiscais')fiscalUI.bind();
  if(page==='Relatórios')reportsUI.bind();
@@ -370,9 +374,9 @@ function showClientHistory(id){
 
 
 function whatsappFieldsForm(c={},admin=false){
- return field('WhatsApp com DDI (opcional)','whatsappNumber','tel',c.whatsappNumber||'','maxlength="35" placeholder="+55 85 99999-9999" autocomplete="tel"')+'<div class="field wide"><div class="checks wa-consent"><label><input type="checkbox" name="whatsappAppointments" '+(c.whatsappAppointments?'checked':'')+'>'+ (admin?'Cliente autorizou confirmações e lembretes pelo WhatsApp.':'Autorizo receber confirmações e lembretes do salão pelo WhatsApp.')+'</label><label><input type="checkbox" name="whatsappAdvancements" '+(c.whatsappAdvancements?'checked':'')+'>'+ (admin?'Cliente autorizou ofertas para antecipar seu agendamento.':'Autorizo ofertas para antecipar meu agendamento pelo WhatsApp.')+'</label><label><input type="checkbox" name="whatsappBirthdays" '+(c.whatsappBirthdays?'checked':'')+'>'+ (admin?'Cliente autorizou felicitações e ofertas de aniversário.':'Autorizo receber felicitações e ofertas de aniversário pelo WhatsApp.')+'</label></div><span class="form-hint">'+(admin?'Registre somente autorizações que o cliente concedeu. ':'As autorizações são opcionais. ')+'Pode retirar a autorização na sua conta ou responder SAIR pelo WhatsApp.</span></div>';
+ return field('WhatsApp com DDI (opcional)','whatsappNumber','tel',c.whatsappNumber||'','maxlength="35" placeholder="+55 85 99999-9999" autocomplete="tel"')+'<div class="field wide"><div class="checks wa-consent"><label><input type="checkbox" name="whatsappAppointments" '+(c.whatsappAppointments?'checked':'')+'>'+ (admin?'Cliente autorizou confirmações e lembretes pelo WhatsApp.':'Autorizo receber confirmações e lembretes do salão pelo WhatsApp.')+'</label><label><input type="checkbox" name="whatsappAdvancements" '+(c.whatsappAdvancements?'checked':'')+'>'+ (admin?'Cliente autorizou ofertas para antecipar seu agendamento.':'Autorizo ofertas para antecipar meu agendamento pelo WhatsApp.')+'</label><label><input type="checkbox" name="whatsappMarketing" '+(c.whatsappMarketing?'checked':'')+'>'+ (admin?'Cliente autorizou receber posts, novidades e propaganda.':'Autorizo receber posts, novidades e propaganda do salão pelo WhatsApp.')+'</label><label><input type="checkbox" name="whatsappBirthdays" '+(c.whatsappBirthdays?'checked':'')+'>'+ (admin?'Cliente autorizou felicitações e ofertas de aniversário.':'Autorizo receber felicitações e ofertas de aniversário pelo WhatsApp.')+'</label></div><span class="form-hint">'+(admin?'Registre somente autorizações que o cliente concedeu. ':'As autorizações são opcionais. ')+'Pode retirar a autorização na sua conta ou responder SAIR pelo WhatsApp.</span></div>';
 }
-function whatsappFormData(fd){return {whatsappNumber:fd.get('whatsappNumber')||'',whatsappAppointments:fd.has('whatsappAppointments'),whatsappBirthdays:fd.has('whatsappBirthdays'),whatsappAdvancements:fd.has('whatsappAdvancements')};}
+function whatsappFormData(fd){return {whatsappNumber:fd.get('whatsappNumber')||'',whatsappAppointments:fd.has('whatsappAppointments'),whatsappBirthdays:fd.has('whatsappBirthdays'),whatsappAdvancements:fd.has('whatsappAdvancements'),whatsappMarketing:fd.has('whatsappMarketing')};}
 function whatsappPreferences(){
  const c=state.clients.find(c=>c.id===session.clientId);if(!c)return;
  form('Minhas preferências de WhatsApp',whatsappFieldsForm(c),async fd=>{await api('/api/account/whatsapp','PUT',whatsappFormData(fd));await loadLatest();});

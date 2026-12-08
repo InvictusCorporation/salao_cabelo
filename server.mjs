@@ -21,7 +21,7 @@ import {createWhatsAppEmbedded} from './whatsapp-embedded.mjs';
 import {clientSelfServiceEnabled,requireClientSelfService,requireUserAccess} from './client-access.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.jpg':'image/jpeg'};
-const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/commerce-ui.js','/commerce.css','/reports-ui.js','/report-csv.mjs','/reports.css','/fiscal-ui.js','/fiscal.css','/booking.html','/booking.js','/booking.css','/reception-ui.js','/whatsapp-connection-ui.js','/whatsapp-signup-ui.js','/advancement-ui.js','/whatsapp-template-guide.mjs','/birthday-ui.js','/birthday-campaign.mjs','/assets/barbershop-hero.jpg']);
+const allowed=new Set(['/index.html','/styles.css','/app.js','/domain.mjs','/clients.mjs','/theme.css','/commerce-ui.js','/commerce.css','/reports-ui.js','/report-csv.mjs','/reports.css','/fiscal-ui.js','/fiscal.css','/booking.html','/booking.js','/booking.css','/reception-ui.js','/whatsapp-connection-ui.js','/whatsapp-signup-ui.js','/advancement-ui.js','/marketing-ui.js','/whatsapp-template-guide.mjs','/birthday-ui.js','/birthday-campaign.mjs','/assets/barbershop-hero.jpg']);
 const own=(u,a)=>u.role==='admin'||(u.role==='professional'?a.professionalId===u.professional_id:a.clientId===u.client_id);
 export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secureCookies=false,whatsapp:waOptions={},fiscal:fiscalOptions={},reception:receptionOptions={},startWorkers=false,publicOrigin=process.env.PUBLIC_ORIGIN||''}={}){
  const db=openDatabase(dbPath);
@@ -149,6 +149,9 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
   if(route==='/api/whatsapp/connection'&&method==='PUT'){admin(user);if(!rateLimit(db,'wa-connect:'+user.id,20))fail('Muitas alterações. Aguarde.',429);send(res,200,whatsapp.connections.save(user,await body(req)));return;}
   if(route==='/api/whatsapp/connection/check'&&method==='POST'){admin(user);if(!rateLimit(db,'wa-check:'+user.id,10))fail('Muitas verificações. Aguarde.',429);const input=await body(req);send(res,200,await whatsapp.connections.check(user,input.version));return;}
   if(route==='/api/whatsapp/connection'&&method==='DELETE'){admin(user);const input=await body(req);send(res,200,whatsapp.connections.disconnect(user,input.version));return;}
+  if(route==='/api/marketing'&&method==='GET'){send(res,200,whatsapp.marketing.read(user));return;}
+  if(route==='/api/marketing'&&method==='POST'){send(res,201,whatsapp.marketing.save(user,await body(req)));return;}
+  if(/^\/api\/marketing\/[^/]+(?:\/(?:review|send|cancel))?$/.test(route)){const [, , ,id,action]=route.split('/');if(method==='GET'){send(res,200,action==='review'?whatsapp.marketing.review(user,id):whatsapp.marketing.read(user,id));return;}if(method==='PUT'&&!action){send(res,200,whatsapp.marketing.save(user,await body(req),id));return;}if(method==='POST'&&action==='send'){send(res,200,whatsapp.marketing.send(user,id,await body(req)));return;}if(method==='POST'&&action==='cancel'){send(res,200,whatsapp.marketing.cancel(user,id));return;}}
   if(route==='/api/whatsapp/advancements'&&method==='GET'){admin(user);send(res,200,whatsapp.advancement.read(user.business_id));return;}
   if(/^\/api\/whatsapp\/advancements\/[^/]+\/close$/.test(route)&&method==='POST'){admin(user);send(res,200,whatsapp.advancement.close(user,route.split('/')[4]));return;}
   if(route==='/api/whatsapp'&&method==='GET'){admin(user);send(res,200,{...whatsapp.status(user.business_id),messages:whatsapp.history(user.business_id),advancement:whatsapp.advancement.read(user.business_id)});return;}
@@ -247,6 +250,7 @@ export function createApp({dbPath=path.join(root,'data','invictus.sqlite'),secur
      send(res,valid?200:403,valid?{ok:true}:{error:'Assinatura inválida.'});return;
     }send(res,405,{error:'Método não permitido.'});return;
    }
+   if(/^\/campaign-media\/[a-f0-9-]{36}\/[a-f0-9]{48}$/.test(url.pathname)&&['GET','HEAD'].includes(req.method)){const [, ,id,token]=url.pathname.split('/'),media=whatsapp.marketing.media(id,token);if(!media){send(res,404,{error:'Imagem não encontrada.'});return;}res.writeHead(200,{'Content-Type':media.mime,'Cache-Control':'no-store'});res.end(req.method==='HEAD'?undefined:media.bytes);return;}
    if(url.pathname.startsWith('/api/')){await api(req,res,url);return;}
    const file=url.pathname==='/'?'/index.html':url.pathname==='/agendar'?'/booking.html':url.pathname;
    if(!allowed.has(file)||!['GET','HEAD'].includes(req.method)){send(res,404,{error:'Não encontrado.'});return;}

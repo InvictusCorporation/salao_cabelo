@@ -88,3 +88,7 @@ Referência consultada em 07/12/2026: [Meta — componentes e categorias dos mod
 ## Antecipação automática — v0.14.0
 
 Disponível em Notificações, com acompanhamento também na Fila de espera. Requer autorização específica do cliente (independente de lembretes), conexão individual ativa e modelo opcional invictus_antecipacao aprovado, sete parâmetros e dois botões de resposta rápida. A proposta consta em whatsapp-templates.json; aprovação real não foi realizada. Conexões novas pelo fluxo simplificado incluem o nome proposto; conexões existentes podem definir o nome aprovado nas opções avançadas. O ambiente legado aceita WHATSAPP_TEMPLATE_ADVANCE. Sem o modelo, confirmações e lembretes continuam independentes, e a antecipação não envia mensagens. Veja [ANTECIPACAO.md](ANTECIPACAO.md).
+
+## Posts e propaganda — v0.15.0
+
+A área administrativa Campanhas prepara texto e arte e exige revisão dos destinatários e confirmação antes de enfileirar. Preferência whatsappMarketing independente; clientes antigos não são inscritos automaticamente. Dois modelos Marketing opcionais, texto ou cabeçalho IMAGE, com cinco parâmetros e rodapé de saída. Exemplos em whatsapp-templates.json; o handle da imagem de amostra precisa ser obtido na Meta. Consulte [CAMPANHAS.md](CAMPANHAS.md) para limites, imagens, ativação e acompanhamento. Nenhuma conexão ou aprovação real foi realizada.

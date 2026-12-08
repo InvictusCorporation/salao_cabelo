@@ -1,4 +1,6 @@
 export const whatsappTemplates={
+ marketing:{"name":"invictus_propaganda","category":"MARKETING","body":"Olá, {{1}}! Confira a novidade do {{2}}. Novidade: {{3}} Oferta: {{4}} Condições: {{5}} Fale conosco para agendar ou saber mais.","buttons":[]},
+ marketingImage:{"name":"invictus_propaganda_imagem","category":"MARKETING","body":"Olá, {{1}}! Confira a novidade do {{2}}. Novidade: {{3}} Oferta: {{4}} Condições: {{5}} Fale conosco para agendar ou saber mais.","buttons":[],"header":"IMAGE"},
   "booking": {
     "name": "invictus_agendamento",
     "category": "UTILITY",

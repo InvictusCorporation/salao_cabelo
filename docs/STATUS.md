@@ -1,4 +1,4 @@
-# Situação — 8 de dezembro de 2026 — v0.14.0
+# Situação — 8 de dezembro de 2026 — v0.15.0
 
 ## Atendimento OpenAI e link de agendamento — v0.11.0
 
@@ -142,3 +142,9 @@ Publicação da v0.13.0 conferida na VPS: schema 9, dados anteriores preservados
 Cancelamentos oferecem a vaga a clientes com reserva posterior compatível no mesmo dia/profissional, mediante autorização específica. Prioridade à fila com reserva existente; uma pessoa por vez, prazo padrão de 10 minutos e antecedência de 60 minutos, configuráveis em Notificações. Só o aceite válido muda a reserva, preservando serviço, valor e duração; transação revalida conflitos e alterações. Recusa ou expiração passam ao próximo. Histórico em Notificações e Fila de espera. Schema 10 aditivo. 175 testes aprovados localmente; interface e aceite simulados em desktop e 390 px. Sem mensagem real. Guia: [ANTECIPACAO.md](ANTECIPACAO.md).
 
 Publicação v0.14.0 conferida: 175 testes na VPS, schema 10, dados das 44 tabelas anteriores preservados, três tabelas novas vazias e serviços próprios ativos. Outros serviços mantiveram processos. Sem WhatsApp conectado, automação real desativada.
+
+## Campanhas de propaganda — v0.15.0
+
+Menu Campanhas: rascunho com imagem opcional, novidade, oferta, condições, prévia, seleção de clientes autorizados, revisão e confirmação explícita do envio. Consentimento de propaganda independente no cadastro/preferências; SAIR revoga também propaganda. Fila persistente de até 500 destinatários, deduplicação de números, limite por número em 24h, entrega/leitura por webhook e encerramento das pendências. Modelos Marketing opcionais e conexão individuais por salão; sem publicação em Status/grupos. Schema 11 adiciona duas tabelas. Interface local conferida em desktop/390 px com dados fictícios; nenhum envio real. Guia: [CAMPANHAS.md](CAMPANHAS.md).
+
+Publicação v0.15.0 conferida: 188 testes aprovados na VPS, schema 11, dados das 47 tabelas anteriores preservados e tabelas de campanhas vazias. Menu publicado conferido; serviços próprios ativos e demais processos inalterados. Envios continuam desativados.

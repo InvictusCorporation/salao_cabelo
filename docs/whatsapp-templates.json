@@ -175,5 +175,66 @@
         ]
       }
     ]
+  },
+  {
+    "name": "invictus_propaganda",
+    "language": "pt_BR",
+    "category": "MARKETING",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Olá, {{1}}! Confira a novidade do {{2}}. Novidade: {{3}} Oferta: {{4}} Condições: {{5}} Fale conosco para agendar ou saber mais.",
+        "example": {
+          "body_text": [
+            [
+              "Maria",
+              "Studio Invictus",
+              "Conheça nosso tratamento para barba.",
+              "10% de desconto.",
+              "Válido até 20/12, mediante agendamento."
+            ]
+          ]
+        }
+      },
+      {
+        "type": "FOOTER",
+        "text": "Para parar mensagens, responda SAIR."
+      }
+    ]
+  },
+  {
+    "name": "invictus_propaganda_imagem",
+    "language": "pt_BR",
+    "category": "MARKETING",
+    "components": [
+      {
+        "type": "HEADER",
+        "format": "IMAGE",
+        "example": {
+          "header_handle": [
+            "SUBSTITUIR_POR_HANDLE_DE_AMOSTRA_ENVIADA_A_META"
+          ]
+        }
+      },
+      {
+        "type": "BODY",
+        "text": "Olá, {{1}}! Confira a novidade do {{2}}. Novidade: {{3}} Oferta: {{4}} Condições: {{5}} Fale conosco para agendar ou saber mais.",
+        "example": {
+          "body_text": [
+            [
+              "Maria",
+              "Studio Invictus",
+              "Conheça nosso tratamento para barba.",
+              "10% de desconto.",
+              "Válido até 20/12, mediante agendamento."
+            ]
+          ]
+        }
+      },
+      {
+        "type": "FOOTER",
+        "text": "Para parar mensagens, responda SAIR."
+      }
+    ]
   }
 ]

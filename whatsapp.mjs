@@ -3,6 +3,7 @@ import {readState,transaction,audit,writeAppointment} from './database.mjs';
 import {localDate} from './domain.mjs';
 import {validateBirthdayCampaign,birthdayOffer} from './birthday-campaign.mjs';
 import {createWhatsAppConnections} from './whatsapp-connections.mjs';
+import {createMarketing} from './marketing.mjs';
 import {createAdvancement} from './advancement.mjs';
 const defaults={enabled:false,bookings:true,reminders:true,birthdays:true,birthdayHour:9,advancements:false,advanceResponseMinutes:10,advanceLeadMinutes:60};
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -11,12 +12,13 @@ export const appointmentTime=a=>Date.parse(a.date+'T'+a.start+':00-03:00');
 export const appointmentFingerprint=a=>hash(JSON.stringify([a.id,a.clientId,a.professionalId,a.serviceId,a.date,a.start,a.duration,a.gap]));
 export function whatsappConfig(env=process.env){
  return {token:env.WHATSAPP_ACCESS_TOKEN||'',phoneId:env.WHATSAPP_PHONE_NUMBER_ID||'',appSecret:env.WHATSAPP_APP_SECRET||'',verifyToken:env.WHATSAPP_VERIFY_TOKEN||'',version:env.WHATSAPP_GRAPH_VERSION||'',language:env.WHATSAPP_TEMPLATE_LANGUAGE||'pt_BR',
-  templates:{booking:env.WHATSAPP_TEMPLATE_BOOKING||'',reminder:env.WHATSAPP_TEMPLATE_REMINDER||'',birthday:env.WHATSAPP_TEMPLATE_BIRTHDAY||'',advance:env.WHATSAPP_TEMPLATE_ADVANCE||''},birthdayCampaignTemplate:env.WHATSAPP_TEMPLATE_BIRTHDAY_CUSTOM||'',birthdayEndpoint:env.WHATSAPP_BIRTHDAY_ENDPOINT||'messages',publicOrigin:env.PUBLIC_ORIGIN||''};
+  templates:{booking:env.WHATSAPP_TEMPLATE_BOOKING||'',reminder:env.WHATSAPP_TEMPLATE_REMINDER||'',birthday:env.WHATSAPP_TEMPLATE_BIRTHDAY||'',advance:env.WHATSAPP_TEMPLATE_ADVANCE||'',marketing:env.WHATSAPP_TEMPLATE_MARKETING||'',marketingImage:env.WHATSAPP_TEMPLATE_MARKETING_IMAGE||''},birthdayCampaignTemplate:env.WHATSAPP_TEMPLATE_BIRTHDAY_CUSTOM||'',birthdayEndpoint:env.WHATSAPP_BIRTHDAY_ENDPOINT||'messages',publicOrigin:env.PUBLIC_ORIGIN||''};
 }
 export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock=()=>Date.now(),onMessage=()=>{},env=process.env}={}){
  let timer=null,active=null,stopped=false;
  const connections=createWhatsAppConnections(db,{config,env,fetchImpl,clock});
  const advancement=createAdvancement(db,{settings,ready:b=>status(b).ready,templateReady:b=>templateReady(b,'advance'),getConfig:b=>connections.load(b).config,connectionKey:b=>connections.load(b).key,fetchImpl,clock,enqueueBooking,sendService,isStopped:()=>stopped});
+ const marketing=createMarketing(db,{settings,ready:b=>status(b).ready,templateReady:(b,k)=>templateReady(b,k),getConfig:b=>connections.load(b).config,connectionKey:b=>connections.load(b).key,fetchImpl,clock,isStopped:()=>stopped});
  const connectionKey=b=>connections.load(b).key;
  const fingerprint=config=>hash([config.phoneId,config.appSecret,config.verifyToken].join('|'));
  const templateReady=(b,kind)=>{const current=connections.load(b),c=current.config;return current.managed?Boolean(current.checked&&JSON.parse(current.row.metadata).approved?.[kind]):/^[a-z0-9_]{1,512}$/.test(kind==='custom'?c.birthdayCampaignTemplate||'':c.templates[kind]||'');};
@@ -36,7 +38,7 @@ export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock
   const row=db.prepare('SELECT verified_fingerprint,verified_at FROM whatsapp_settings WHERE business_id=?').get(businessId);
   const verified=Boolean(row?.verified_fingerprint&&equal(row.verified_fingerprint,fingerprint(config)));
   return {settings:settings(businessId),configured:!missing.length,webhookVerified:verified,ready:!missing.length&&verified,missing,
-   connection:connections.status(businessId),templateReady:Object.fromEntries(['booking','reminder','birthday','custom','advance'].map(kind=>[kind,templateReady(businessId,kind)])),birthdayCampaignReady:templateReady(businessId,'custom'),verifiedAt:verified?row.verified_at:null,webhookUrl:config.publicOrigin&&!missing.includes('PUBLIC_ORIGIN')?new URL(connections.status(businessId).webhookPath||'/webhooks/whatsapp',config.publicOrigin).href:null};
+   connection:connections.status(businessId),templateReady:Object.fromEntries(['booking','reminder','birthday','custom','advance','marketing','marketingImage'].map(kind=>[kind,templateReady(businessId,kind)])),birthdayCampaignReady:templateReady(businessId,'custom'),verifiedAt:verified?row.verified_at:null,webhookUrl:config.publicOrigin&&!missing.includes('PUBLIC_ORIGIN')?new URL(connections.status(businessId).webhookPath||'/webhooks/whatsapp',config.publicOrigin).href:null};
  }
  function configure(user,input){
   const value={};for(const key of ['enabled','bookings','reminders','birthdays']){if(typeof input[key]!=='boolean')throw Error('Escolha as opções de envio.');value[key]=input[key];}
@@ -99,6 +101,7 @@ export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock
  }
  function applyReceipt(receipt,businessId){
   advancement.receipt(businessId,receipt);
+  marketing.receipt(businessId,receipt);
   const row=db.prepare('SELECT * FROM whatsapp_outbox WHERE provider_id=? AND recipient=? AND business_id=?').get(receipt.provider_id,receipt.recipient,businessId);if(!row)return;
   if(row.state==='read'||(row.state==='delivered'&&receipt.status!=='read')||(row.state==='sent'&&receipt.status==='accepted'))return;
   db.prepare('UPDATE whatsapp_outbox SET state=?,error=?,updated_at=? WHERE id=?').run(receipt.status,receipt.error_code?'Falha informada pela Meta, código '+receipt.error_code:null,clock(),row.id);
@@ -130,7 +133,7 @@ export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock
    });if(!row)break;await dispatch(row);
   }
  }
- function tick(){if(!active)active=run().then(()=>stopped?undefined:advancement.tick()).finally(()=>{active=null;});return active;}
+ function tick(){if(!active)active=run().then(()=>stopped?undefined:advancement.tick()).then(()=>stopped?undefined:marketing.tick()).finally(()=>{active=null;});return active;}
  function history(businessId){return db.prepare('SELECT id,client_id,appointment_id,kind,state,attempts,updated_at,error,action_requested FROM whatsapp_outbox WHERE business_id=? ORDER BY updated_at DESC LIMIT 100').all(businessId);}
  function verification(params,connectionId){
   const businessId=connections.resolve(connectionId);if(!businessId)return null;const config=connections.load(businessId).config;
@@ -163,7 +166,7 @@ export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock
      if(typeof rawText==='string'&&rawText.trim())onMessage({id:inboundId,businessId,phone:message.from,name:value.contacts?.find(c=>c.wa_id===message.from)?.profile?.name||'',text:rawText,timestamp:Number(message.timestamp)*1000});
      if(typeof rawText==='string'&&['SAIR','PARAR','STOP','CANCELAR MENSAGENS'].includes(rawText.trim().toUpperCase())){
       const s=readState(db,businessId);
-      for(const c of s.clients)if(c.whatsappNumber?.slice(1)===message.from){c.whatsappAppointments=false;c.whatsappBirthdays=false;c.whatsappAdvancements=false;c.whatsappConsentAt=new Date(clock()).toISOString();c.whatsappConsentSource='whatsapp-opt-out';db.prepare('UPDATE clients SET data=? WHERE id=? AND business_id=?').run(JSON.stringify(c),c.id,businessId);audit(db,{id:'whatsapp',business_id:businessId},'whatsapp_opt_out',c.id);}
+      for(const c of s.clients)if(c.whatsappNumber?.slice(1)===message.from){c.whatsappAppointments=false;c.whatsappBirthdays=false;c.whatsappAdvancements=false;c.whatsappMarketing=false;c.whatsappConsentAt=new Date(clock()).toISOString();c.whatsappConsentSource='whatsapp-opt-out';db.prepare('UPDATE clients SET data=? WHERE id=? AND business_id=?').run(JSON.stringify(c),c.id,businessId);audit(db,{id:'whatsapp',business_id:businessId},'whatsapp_opt_out',c.id);}
       continue;
      }
      const data=message.type==='button'?message.button?.payload:message.interactive?.button_reply?.id;
@@ -195,5 +198,5 @@ export function createWhatsApp(db,{config=whatsappConfig(),fetchImpl=fetch,clock
   const r=await fetchImpl('https://graph.facebook.com/'+config.version+'/'+config.phoneId+'/messages',{method:'POST',headers:{Authorization:'Bearer '+config.token,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',recipient_type:'individual',to:phone,type:'text',text:{preview_url:false,body:message}}),signal:AbortSignal.timeout(12000)});
   if(!r.ok)throw Object.assign(Error('WhatsApp não confirmou o envio.'),{definite:r.status>=400&&r.status<500});const data=await r.json();if(!data.messages?.[0]?.id)throw Error('Resposta WhatsApp incerta.');return {id:data.messages[0].id};
  }
- return {advancement,connections,connectionKey,status,settings,configure,enqueueBooking,schedule,tick,history,verification,handleWebhook,start,stop,actionPayload,retry,sendService};
+ return {marketing,advancement,connections,connectionKey,status,settings,configure,enqueueBooking,schedule,tick,history,verification,handleWebhook,start,stop,actionPayload,retry,sendService};
 }
